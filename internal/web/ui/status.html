@@ -1,0 +1,25 @@
+{{define "status"}}{{template "top" .}}
+<section class="note-wrap">
+<div class="wrap wrap--note">
+  <div class="card note-card">
+    <span class="badge">{{icon "eye"}}<span>Sender status</span></span>
+    <h1 class="h2">Was your secret read?</h1>
+    <p class="meta">This page only shows timestamps. The server never had the note's key, so it couldn't show the content even if it wanted to.</p>
+    <p data-checking>Checking…</p>
+    <dl class="kv" data-kv hidden></dl>
+    <p class="reader__err" role="alert" data-err hidden></p>
+    <div class="notice notice--warn" role="alertdialog" aria-live="polite" data-confirm hidden>
+      <p>Destroy this note now? The recipient will no longer be able to open it.</p>
+      <div class="composer__tools">
+        <button class="btn btn--danger btn--sm" type="button" data-yes>Yes, destroy it</button>
+        <button class="btn btn--outline btn--sm" type="button" data-cancel>Cancel</button>
+      </div>
+    </div>
+    <div class="composer__tools" data-tools>
+      <button class="btn btn--outline btn--sm" type="button" data-refresh>Refresh</button>
+      <button class="btn btn--danger btn--sm" type="button" data-destroy hidden>{{icon "flame"}}<span>Destroy note now</span></button>
+    </div>
+  </div>
+</div>
+</section>
+{{template "bottom" .}}{{end}}

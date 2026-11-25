@@ -1,0 +1,4 @@
+hidetxt
+*.md
+install.sh
+Dockerfile

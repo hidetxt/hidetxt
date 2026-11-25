@@ -1,0 +1,37 @@
+{{define "top"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#d91f35">
+<title>{{.Title}} - {{.Name}}</title>
+<meta name="description" content="{{.Description}}">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="module" src="/assets/{{.Script}}"></script>
+</head>
+<body{{if .Embed}} class="is-embed" data-parent="{{.Parent}}"{{end}}>
+{{if not .Embed}}<header class="hdr">
+  <div class="wrap hdr__in">
+    <a class="logo" href="{{.Home}}" aria-label="{{.Name}} home"><span class="logo__mark">{{icon "logo"}}</span><span>Hide<b>TXT</b></span></a>
+    {{if .HeaderLinks}}<nav class="nav" aria-label="Main">{{range .HeaderLinks}}<a href="{{.URL}}">{{.Label}}</a>{{end}}</nav>{{end}}
+  </div>
+</header>{{end}}
+<main>
+{{end}}
+
+{{define "bottom"}}</main>
+{{if not .Embed}}<footer class="ftr ftr--app">
+  <div class="wrap">
+    <div class="verify-strip">
+      <span class="verify-strip__icon">{{icon "code"}}</span>
+      <p><b>Check what runs in your browser.</b> All encryption happens in <a href="/assets/crypto.mjs">crypto.mjs</a>, served as written.</p>
+    </div>
+    <p class="ftr__app">{{range .FooterLinks}}<a href="{{.URL}}">{{.Label}}</a>{{end}}<span class="meta">{{.Name}} {{.Version}}</span></p>
+  </div>
+</footer>{{end}}
+</body>
+</html>
+{{end}}

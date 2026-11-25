@@ -1,0 +1,40 @@
+{{define "note"}}{{template "top" .}}
+<section class="note-wrap">
+<div class="wrap wrap--note">
+  <div class="card note-card" data-loading>
+    <noscript><p class="notice">This note is encrypted. Your browser needs JavaScript to decrypt it locally - the key never leaves this page.</p></noscript>
+    <p class="meta" data-loading-text>Checking the link…</p>
+  </div>
+  <div class="card note-card note-card--gone" data-gone hidden>
+    <span class="note-card__icon">{{icon "flame"}}</span>
+    <h1 class="h2">This note can't be opened</h1>
+    <p>It was already read or destroyed, it expired, or the link is incomplete. Notes are deleted from the server after their last allowed view, so there is nothing left to recover - not even by us.</p>
+    <p class="meta">If you expected to read it, ask the sender for the whole link or a new one.</p>
+    <a class="btn btn--blue" href="/">Send your own secret</a>
+  </div>
+  <div class="card note-card" data-unavailable hidden>
+    <h1 class="h2">The note can't be loaded right now</h1>
+    <p data-unavailable-text>Nothing has been opened and the note is still there. Wait a moment and try again.</p>
+    <button class="btn btn--blue" type="button" data-retry>Try again</button>
+  </div>
+  <div class="card note-card" data-ready hidden>
+    <span class="badge">{{icon "lock"}}<span>End-to-end encrypted note</span></span>
+    <h1 class="h2">You've received a secret</h1>
+    <p data-intro></p>
+    <label class="field field--block" data-pass-field hidden><span>{{icon "key"}}The sender protected this note with a passphrase</span><input type="password" autocomplete="off" placeholder="Enter passphrase" data-pass></label>
+    <button class="btn btn--blue btn--lg" type="button" data-reveal>{{icon "eye"}}<span data-reveal-label>Reveal note</span></button>
+    <p class="reader__err" role="alert" data-err hidden></p>
+    <p class="meta">Link previews and chat bots can't open this note: reading needs this click.</p>
+  </div>
+  <div class="card note-card" data-plain hidden>
+    <p class="composer__ok">{{icon "check"}}<span data-plain-title>Decrypted in your browser</span></p>
+    <div class="secret"><pre class="mono" tabindex="0" data-secret></pre></div>
+    <div class="composer__tools">
+      <button class="btn btn--blue btn--sm" type="button" data-copy>{{icon "copy"}}<span>Copy text</span></button>
+      <button class="btn btn--outline btn--sm" type="button" data-download hidden>{{icon "file"}}<span>Download .txt</span></button>
+    </div>
+    <p class="notice" data-left></p>
+  </div>
+</div>
+</section>
+{{template "bottom" .}}{{end}}
