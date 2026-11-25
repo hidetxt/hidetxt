@@ -1,0 +1,219 @@
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/hidetxt/hidetxt/internal/store"
+	"github.com/hidetxt/hidetxt/internal/web"
+	"golang.org/x/crypto/acme/autocert"
+)
+
+var version = "dev"
+
+// env lets every flag come from HIDETXT_<NAME> as well, for the systemd unit.
+func env(name, def string) string {
+	// an empty value counts as unset, so HIDETXT_LISTEN= does not mean "all interfaces, port 80"
+	if v := os.Getenv("HIDETXT_" + strings.ToUpper(strings.ReplaceAll(name, "-", "_"))); v != "" {
+		return v
+	}
+	return def
+}
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "version" {
+		fmt.Println(version)
+		return
+	}
+	fs := flag.NewFlagSet("hidetxt", flag.ExitOnError)
+	listen := fs.String("listen", env("listen", "127.0.0.1:8080"), "address to listen on (ignored with --domain)")
+	domain := fs.String("domain", env("domain", ""), "serve HTTPS for this name on ports 443 and 80 with a Let's Encrypt certificate")
+	data := fs.String("data", env("data", "/var/lib/hidetxt"), "data directory")
+	trusted := fs.String("trusted-proxies", env("trusted-proxies", ""), "comma-separated CIDRs whose client-IP header is believed")
+	ipHeader := fs.String("client-ip-header", env("client-ip-header", "X-Real-IP"), "header carrying the client address from a trusted proxy")
+	frame := fs.String("frame-ancestors", env("frame-ancestors", ""), "origin allowed to embed the composer, e.g. https://hidetxt.com")
+	capDef := int64(2048)
+	if v := env("storage-cap-mb", ""); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n <= 0 {
+			log.Fatalf("HIDETXT_STORAGE_CAP_MB: want a positive number of MB")
+		}
+		capDef = n
+	}
+	capMB := fs.Int64("storage-cap-mb", capDef, "total size of live notes, in MB")
+	home := fs.String("home", env("home", "/"), "where the logo links to")
+	header := fs.String("header-links", env("header-links", ""), "Label=URL;Label=URL")
+	footer := fs.String("footer-links", env("footer-links", "Source code=https://github.com/hidetxt/hidetxt"), "Label=URL;Label=URL")
+	args := os.Args[1:]
+	if len(args) > 0 && args[0] == "serve" {
+		args = args[1:]
+	}
+	fs.Parse(args)
+
+	logger := log.New(os.Stderr, "", 0)
+	if *domain != "" && !hostName(*domain) {
+		logger.Fatalf("domain: want a host name such as notes.example.com, got %q", *domain)
+	}
+	s, err := store.Open(*data, *capMB<<20)
+	if err != nil {
+		logger.Fatalf("open database: %v", err)
+	}
+	defer s.Close()
+
+	app := web.New(s, logger)
+	app.Version = version
+	// HSTS only when this binary terminates TLS; behind a proxy that is the proxy's call
+	app.TLS = *domain != ""
+	app.FrameAncestors = *frame
+	for _, c := range strings.Split(*trusted, ",") {
+		if c = strings.TrimSpace(c); c != "" {
+			p, err := netip.ParsePrefix(c)
+			if err != nil {
+				logger.Fatalf("trusted-proxies: %v", err)
+			}
+			app.IP.Trusted = append(app.IP.Trusted, p)
+		}
+	}
+	app.IP.Header = *ipHeader
+	pages, err := web.Pages(web.Site{Name: "HideTXT", Home: *home, HeaderLinks: web.ParseLinks(*header),
+		FooterLinks: web.ParseLinks(*footer), Version: version, Parent: *frame})
+	if err != nil {
+		logger.Fatalf("templates: %v", err)
+	}
+	app.Pages = pages
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if _, err := s.Sweep(ctx); err != nil && ctx.Err() == nil {
+					logger.Printf("sweep: %v", err)
+				}
+			}
+		}
+	}()
+
+	if *domain == "" {
+		srv := app.Server(*listen)
+		done := shutdown(ctx, srv)
+		logger.Printf("hidetxt %s listening on %s", version, *listen)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Fatal(err)
+		}
+		<-done
+		return
+	}
+
+	// certificates live next to the database, so one directory holds all state
+	m := &autocert.Manager{
+		Prompt:     autocert.AcceptTOS,
+		HostPolicy: autocert.HostWhitelist(*domain),
+		Cache:      autocert.DirCache(filepath.Join(*data, "certs")),
+	}
+	// the server's own error log is off (it carries client addresses), so certificate failures are reported here
+	var lastCertErr time.Time
+	var certMu sync.Mutex
+	report := func(err error) {
+		certMu.Lock()
+		defer certMu.Unlock()
+		if time.Since(lastCertErr) > time.Minute {
+			lastCertErr = time.Now()
+			logger.Printf("certificate for %s: %v", *domain, err)
+		}
+	}
+	srv := app.Server(":443")
+	srv.TLSConfig = m.TLSConfig()
+	srv.TLSConfig.GetCertificate = func(h *tls.ClientHelloInfo) (*tls.Certificate, error) {
+		c, err := m.GetCertificate(h)
+		if err != nil && strings.EqualFold(h.ServerName, *domain) {
+			report(err)
+		}
+		return c, err
+	}
+	// Issuing takes longer than the 5 s a handshake may last, so the certificate is fetched at start, not by the
+	// first visitor. The hello asks for the ECDSA certificate browsers get.
+	go func() {
+		hello := &tls.ClientHelloInfo{ServerName: *domain, SupportedCurves: []tls.CurveID{tls.CurveP256},
+			SignatureSchemes: []tls.SignatureScheme{tls.ECDSAWithP256AndSHA256},
+			CipherSuites:     []uint16{tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256}}
+		for wait := 2 * time.Minute; ; wait = min(2*wait, 30*time.Minute) {
+			_, err := m.GetCertificate(hello)
+			if err == nil {
+				logger.Printf("certificate for %s ready", *domain)
+				return
+			}
+			report(err)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+		}
+	}()
+	plain := web.HTTPServer(":80", m.HTTPHandler(web.HTTPSRedirect(*domain)))
+	done := shutdown(ctx, srv, plain)
+	go func() {
+		if err := plain.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Fatal(err)
+		}
+	}()
+	logger.Printf("hidetxt %s serving https://%s", version, *domain)
+	if err := srv.ListenAndServeTLS("", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Fatal(err)
+	}
+	<-done
+}
+
+// shutdown stops the servers on a signal; the returned channel closes once they finished their requests.
+func shutdown(ctx context.Context, servers ...*http.Server) <-chan struct{} {
+	done := make(chan struct{})
+	go func() {
+		<-ctx.Done()
+		sc, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		for _, srv := range servers {
+			srv.Shutdown(sc)
+		}
+		close(done)
+	}()
+	return done
+}
+
+// hostName accepts a DNS name with a dot, not a URL or an IP address: the certificate is issued for exactly this.
+func hostName(d string) bool {
+	if len(d) > 253 || !strings.Contains(d, ".") || net.ParseIP(d) != nil {
+		return false
+	}
+	for _, l := range strings.Split(d, ".") {
+		if l == "" || len(l) > 63 || l[0] == '-' || l[len(l)-1] == '-' {
+			return false
+		}
+		for _, c := range l {
+			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-') {
+				return false
+			}
+		}
+	}
+	return true
+}
