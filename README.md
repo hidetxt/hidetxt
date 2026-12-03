@@ -92,7 +92,7 @@ The installer downloads the release binary, checks it against the release checks
 
 Without `--domain` it listens on `127.0.0.1:8080` for a TLS proxy of your own (see [Behind a proxy](#behind-a-proxy)). Plain HTTP does not work outside localhost: browsers only allow the encryption API on HTTPS pages.
 
-To update, run the same command again; `--version v0.4.0` installs a given release. Settings and notes are kept.
+To update, run the same command again; `--version v0.11.30` installs a given release. Settings and notes are kept.
 
 ## Settings
 
