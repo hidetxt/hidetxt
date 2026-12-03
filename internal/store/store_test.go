@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -223,8 +224,10 @@ func TestDestroyRacingLastReadKeepsOneLabel(t *testing.T) {
 func TestCreateValidation(t *testing.T) {
 	s, _ := newStore(t, 1<<30)
 	bad := []func(*CreateInput){
-		func(in *CreateInput) { in.Views = 4 },
-		func(in *CreateInput) { in.ExpiresIn = 60 },
+		func(in *CreateInput) { in.Views = 0 },
+		func(in *CreateInput) { in.Views = 101 },
+		func(in *CreateInput) { in.ExpiresIn = 299 },
+		func(in *CreateInput) { in.ExpiresIn = 2592001 },
 		func(in *CreateInput) { in.IV = rnd(11) },
 		func(in *CreateInput) { in.Read = rnd(31) },
 		func(in *CreateInput) { in.CT = rnd(16) },
@@ -238,6 +241,17 @@ func TestCreateValidation(t *testing.T) {
 		var inv Invalid
 		if _, err := s.Create(ctx, in); !errors.As(err, &inv) {
 			t.Errorf("case %d: %v", i, err)
+		}
+	}
+}
+
+func TestCustomLimits(t *testing.T) {
+	s, _ := newStore(t, 1<<30)
+	for _, c := range [][2]int{{1, 300}, {4, 7200}, {100, 2592000}, {37, 5400}} {
+		in := input(c[0])
+		in.ExpiresIn = c[1]
+		if _, err := s.Create(ctx, in); err != nil {
+			t.Errorf("views %d expiry %d: %v", c[0], c[1], err)
 		}
 	}
 }
@@ -372,5 +386,164 @@ func TestBlockedCheckpointIsRetriedBySweep(t *testing.T) {
 	}
 	if s.isDirty() || inFiles(t, dir, in.CT[1000:1064]) {
 		t.Fatal("content still in the log after the sweep")
+	}
+}
+
+func TestCountsByDayWithoutIDs(t *testing.T) {
+	s, dir := newStore(t, 1<<30)
+	day1 := time.Date(2026, 11, 30, 23, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return day1 }
+
+	read := input(1)
+	c1, _ := s.Create(ctx, read)
+	if _, err := s.Open(ctx, c1.ID, read.Read, nil); err != nil {
+		t.Fatal(err)
+	}
+	c2, _ := s.Create(ctx, input(1))
+	if err := s.Destroy(ctx, c2.ID, c2.Manage); err != nil {
+		t.Fatal(err)
+	}
+	locked := withPass(input(1))
+	c3, _ := s.Create(ctx, locked)
+	for i := 0; i < MaxFailed; i++ {
+		s.Open(ctx, c3.ID, locked.Read, rnd(32))
+	}
+	partly := input(3)
+	c4, _ := s.Create(ctx, partly)
+	if _, err := s.Open(ctx, c4.ID, partly.Read, nil); err != nil {
+		t.Fatal(err)
+	}
+	exp := input(1)
+	exp.ExpiresIn = 300
+	if _, err := s.Create(ctx, exp); err != nil {
+		t.Fatal(err)
+	}
+	s.Open(ctx, "nope", rnd(32), nil)
+
+	// before any record expires only creations are counted: nothing records when a note was read
+	got, err := s.Counts(ctx, 30)
+	if err != nil || len(got) != 1 || got[0] != (DayCount{Day: "2026-11-30", Created: 5}) {
+		t.Fatalf("before expiry: %+v %v", got, err)
+	}
+	if n, err := s.Sweep(ctx); err != nil || n != 0 {
+		t.Fatalf("sweep before expiry: %d %v", n, err)
+	}
+	s.Now = func() time.Time { return day1.Add(3 * time.Hour) }
+	if _, err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err = s.Counts(ctx, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DayCount{
+		{Day: "2026-11-30", Created: 5},
+		{Day: "2026-12-01", Read: 1, Destroyed: 1, Locked: 1, Expired: 2, Views: 2},
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("counts:\n got %+v\nwant %+v", got, want)
+	}
+
+	db, err := sql.Open("sqlite", filepath.Join(dir, "hidetxt.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	rows, err := db.Query(`SELECT name FROM pragma_table_info('counts')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var cols []string
+	for rows.Next() {
+		var c string
+		rows.Scan(&c)
+		cols = append(cols, c)
+	}
+	if fmt.Sprint(cols) != "[day event n]" {
+		t.Fatalf("counts columns: %v", cols)
+	}
+}
+
+func TestCountsKeepNoReadDay(t *testing.T) {
+	s, _ := newStore(t, 1<<30)
+	created := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return created }
+	in := input(1)
+	in.ExpiresIn = 2592000
+	c, _ := s.Create(ctx, in)
+	s.Now = func() time.Time { return created.AddDate(0, 0, 4) }
+	if _, err := s.Open(ctx, c.ID, in.Read, nil); err != nil {
+		t.Fatal(err)
+	}
+	s.Now = func() time.Time { return created.AddDate(0, 0, 40) }
+	if _, err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Counts(ctx, 60)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range got {
+		if d.Day == "2026-11-05" {
+			t.Fatalf("the read day is in the counts: %+v", got)
+		}
+	}
+	if len(got) != 2 || got[1].Read != 1 || got[1].Views != 1 {
+		t.Fatalf("counts: %+v", got)
+	}
+}
+
+func TestCountsWindow(t *testing.T) {
+	s, _ := newStore(t, 1<<30)
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now.AddDate(0, 0, -40) }
+	s.Create(ctx, input(1))
+	s.Now = func() time.Time { return now }
+	s.Create(ctx, input(1))
+	got, err := s.Counts(ctx, 7)
+	if err != nil || len(got) != 1 || got[0].Day != "2026-11-30" || got[0].Created != 1 {
+		t.Fatalf("window: %+v %v", got, err)
+	}
+}
+
+func TestOpenExistingIsReadOnly(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := OpenExisting(dir); err == nil {
+		t.Fatal("opened a database that does not exist")
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Fatalf("created files: %v", entries)
+	}
+	s, sdir := newStore(t, 1<<30)
+	s.Create(ctx, input(1))
+	ro, err := OpenExisting(sdir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ro.Close()
+	if got, err := ro.Counts(ctx, 1); err != nil || len(got) != 1 {
+		t.Fatalf("read next to the server: %+v %v", got, err)
+	}
+	if _, err := ro.Create(ctx, input(1)); err == nil {
+		t.Fatal("wrote through a read-only store")
+	}
+}
+
+func TestCountsExpireAfterKeptDays(t *testing.T) {
+	s, _ := newStore(t, 1<<30)
+	start := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return start }
+	s.Create(ctx, input(1))
+	s.Now = func() time.Time { return start.AddDate(0, 0, CountsKeptDays) }
+	s.Sweep(ctx)
+	if got, _ := s.Counts(ctx, CountsKeptDays+10); len(got) != 2 || got[0].Day != "2026-01-01" {
+		t.Fatalf("kept day deleted early: %+v", got)
+	}
+	s.Now = func() time.Time { return start.AddDate(0, 0, CountsKeptDays+1) }
+	s.Sweep(ctx)
+	if got, _ := s.Counts(ctx, CountsKeptDays+10); len(got) != 1 || got[0].Day == "2026-01-01" {
+		t.Fatalf("old day kept: %+v", got)
 	}
 }

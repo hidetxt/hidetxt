@@ -1,0 +1,1223 @@
+/* app-only: the app pages; nav.nav is the short header of self-hosted installs */
+.hdr nav.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 15px;
+}
+.hdr nav.nav a {
+  color: inherit;
+  text-decoration: none;
+}
+.ftr--app .ftr__app {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin: 18px 0 0;
+}
+.ftr--app .ftr__app .meta {
+  margin-left: auto;
+}
+.cform:not(.is-ready) *,
+.cform:not(.is-ready) *::after {
+  transition: none !important;
+}
+.is-embed {
+  background: transparent;
+  /* keeps the last child's margin inside the body, which is what the frame height is measured from */
+  display: flow-root;
+}
+.embed {
+  /* room for the card's shadow inside the frame, the frame is this much wider than the card */
+  padding: var(--frame-pad) var(--frame-pad) 44px;
+}
+.note-wrap .composer {
+  /* same top as the note and status cards: the page gives the space above */
+  margin-top: 0;
+}
+.block {
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* composer: the form and its second step, built on the manager's prototype */
+.fx-wrap {
+  max-width: 808px;
+}
+.cform .composer {
+  margin: 0px;
+  max-width: none;
+  padding: 20px;
+}
+.cform .composer textarea {
+  min-height: 170px;
+}
+.cform .composer__meta {
+  gap: 4px;
+}
+.cta {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
+  margin-top: 14px;
+}
+.btn:disabled:hover {
+  filter: none;
+}
+.passrow {
+  position: relative;
+}
+.passrow input {
+  padding-right: 46px;
+}
+.eyebtn {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 34px;
+  height: 32px;
+  border: 0px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-soft-charcoal);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.eyebtn svg {
+  width: 18px;
+  height: 18px;
+}
+.eyebtn:hover {
+  background: var(--tint);
+  color: var(--color-graphite);
+}
+.reveal-field {
+  margin-top: 12px;
+}
+.cform .fx-wrap {
+  max-width: 1060px;
+}
+.fxsplit {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 20px;
+}
+.fxsplit__side .cta {
+  margin-top: auto;
+}
+@media (max-width: 860px) {
+.fxsplit {
+  grid-template-columns: 1fr;
+}
+}
+@media (max-width: 860px) {
+.fxsplit__side .cta {
+  display: none;
+}
+}
+@media (max-width: 860px) {
+.sticky-cta {
+  display: block;
+  position: fixed;
+  left: 0px;
+  right: 0px;
+  bottom: 0px;
+  z-index: 40;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--hairline);
+}
+}
+@media (max-width: 860px) {
+.sticky-cta .cta {
+  margin: 0px;
+}
+}
+@media (max-width: 860px) {
+/* the form's own bottom margin is the room the bar stops in; these would reserve it a second time */
+.cform main,
+.cform.note-wrap {
+  padding-bottom: 0;
+}
+/* keeps the form's bottom margin inside the wrap, or it collapses out and the bar covers the form */
+.cform.note-wrap .fx-wrap {
+  display: flow-root;
+}
+}
+.ticket__ok {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0px;
+}
+.ticket__ok i {
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  background: var(--accent);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+.ticket__ok svg {
+  width: 20px;
+  height: 20px;
+  color: rgb(255, 255, 255);
+}
+.ticket__ok h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 0px;
+  font-weight: 600;
+  color: var(--color-graphite);
+}
+.ticket__link {
+  display: block;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--tint);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-graphite);
+  word-break: break-all;
+}
+.ticket__acts {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ticket__acts .btn {
+  width: 100%;
+}
+.ticket__qr .qrimg {
+  width: 132px;
+  height: 132px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: rgb(255, 255, 255);
+}
+.privbox p.hint {
+  margin: 0px 0px 10px;
+}
+.ticket__again {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+@media (max-width: 560px) {
+.ticket__acts {
+  grid-template-columns: 1fr 1fr;
+}
+}
+@media (max-width: 560px) {
+.ticket__acts .btn:first-child {
+  grid-column: 1 / -1;
+}
+}
+@media (max-width: 560px) {
+.ticket__qr {
+  flex-direction: column;
+  text-align: center;
+}
+}
+@media (max-width: 560px) {
+.privbox__t {
+  flex-wrap: wrap;
+}
+}
+@media (max-width: 560px) {
+.privbox__t em {
+  margin-left: 25px;
+}
+}
+.cform .composer__reassure {
+  margin-top: 16px;
+}
+@media (max-width: 680px) {
+.composer__reassure {
+  align-items: flex-start;
+  text-align: left;
+}
+}
+@media (max-width: 680px) {
+.composer__reassure svg {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+}
+.fxsplit > div:first-child {
+  display: flex;
+}
+.fxsplit > div:first-child .composer__area {
+  flex: 1 1 0%;
+  display: flex;
+}
+.fxsplit > div:first-child textarea {
+  flex: 1 1 0%;
+}
+.fxsplit__side .reveal-field {
+  margin-top: 0px;
+}
+.privbox {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(161, 74, 11, 0.18);
+  background: var(--tint);
+  border-color: var(--hairline);
+}
+.ticket__qr {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--hairline);
+  justify-content: center;
+}
+.ticket__qr p {
+  margin: 0px;
+  font-size: 14px;
+  color: var(--color-soft-charcoal);
+  line-height: 1.5;
+  max-width: 260px;
+}
+@media (max-width: 680px) {
+.cform .composer textarea {
+  resize: none;
+}
+}
+@media (max-width: 680px) {
+.privbox__t em {
+  margin-left: auto;
+}
+}
+@media (max-width: 680px) {
+.privbox__t {
+  flex-wrap: nowrap;
+}
+}
+.cform .field label, .cform .field > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+.cform .field label > span {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--color-graphite);
+}
+.cform .field label > span svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  margin-top: calc(0.5lh - 7.5px);
+  color: var(--color-soft-charcoal);
+}
+.cform .field {
+  gap: 6px;
+}
+.opt-hint {
+  margin: 2px 0px 0px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-soft-charcoal);
+}
+.custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--color-soft-charcoal);
+}
+.custom[hidden] {
+  display: none;
+}
+.custom input, .custom select {
+  min-height: 40px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-inputs);
+  background: rgb(255, 255, 255);
+  padding: 7px 10px;
+  font-size: 15px;
+  color: var(--color-graphite);
+}
+.custom input {
+  width: 96px;
+}
+.custom select {
+  cursor: pointer;
+}
+.custom input:hover, .custom select:hover {
+  border-color: rgba(22, 22, 24, 0.28);
+}
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.receipt .opt-hint {
+  padding-left: 25px;
+}
+.composer__err {
+  margin-top: 12px;
+}
+.result {
+  margin-top: 0px;
+}
+.result:focus {
+  outline: none;
+}
+.copied {
+  min-height: 20px;
+  margin: 10px 0px 0px;
+  font-size: 14px;
+  color: var(--color-soft-charcoal);
+  text-align: center;
+}
+.fxsplit__main {
+  display: flex;
+}
+.fxsplit__main .composer__area {
+  flex: 1 1 0%;
+  display: flex;
+}
+.fxsplit__main textarea {
+  flex: 1 1 0%;
+}
+.fxsplit__side .upload {
+  align-self: flex-start;
+}
+@media (max-width: 860px) {
+.fxsplit__side .cta--side {
+  display: none;
+}
+}
+@media (min-width: 861px) {
+.cform .sticky-cta {
+  display: none;
+}
+}
+.cform .custom select {
+  width: auto;
+  min-height: 40px;
+  padding: 7px 32px 7px 10px;
+  appearance: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23161618' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 8px center / 16px no-repeat rgb(255, 255, 255);
+}
+.cform .custom input {
+  min-height: 40px;
+}
+.sticky-cta .composer__err {
+  margin: 0px 0px 8px;
+}
+.privbox__t {
+  display: flex;
+  gap: 8px;
+  margin: 0px 0px 4px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-graphite);
+  align-items: flex-start;
+}
+.privbox__t svg {
+  width: 17px;
+  height: 17px;
+  color: var(--danger);
+  flex-shrink: 0;
+  margin-top: calc(0.5lh - 8.5px);
+}
+.privbox__t em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--danger);
+  background: rgba(161, 74, 11, 0.1);
+  border-radius: 99px;
+  padding: 2px 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.sw-field {
+  gap: 4px;
+}
+.sw:hover {
+  border-color: rgba(22, 22, 24, 0.25);
+  background: var(--tint);
+}
+.sw:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sw__txt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sw__txt svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+.sw__track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 26px;
+  border-radius: 99px;
+  background: rgb(212, 213, 217);
+  transition: background 0.2s;
+}
+.sw__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(255, 255, 255);
+  box-shadow: rgba(0, 0, 0, 0.25) 0px 1px 3px;
+  transition: transform 0.2s;
+}
+.sw-field .opt-hint {
+  padding-left: 0px;
+}
+.fxsplit__side .upload--wide {
+  align-self: stretch;
+  width: 100%;
+  justify-content: center;
+  cursor: pointer;
+}
+.drop {
+  position: absolute;
+  inset: 0px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+  text-align: center;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-inputs);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--color-graphite);
+  pointer-events: none;
+}
+.drop[hidden] {
+  display: none;
+}
+.drop svg {
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+}
+.drop b {
+  font-size: 17px;
+}
+.drop span {
+  font-size: 14px;
+  color: var(--color-soft-charcoal);
+}
+.sendlabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0px 8px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-graphite);
+}
+.sendlabel svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.privbox.privbox--w {
+  margin-top: 28px;
+  background: rgb(251, 246, 239);
+  border: 1px dashed rgba(161, 74, 11, 0.45);
+}
+.privbox--w .privbox__t {
+  color: var(--danger);
+  font-size: 14px;
+}
+.privbox--w .privbox__t em {
+  background: var(--danger);
+  color: rgb(255, 255, 255);
+}
+.fxsplit__side .custom {
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+.fxsplit__side .custom input {
+  flex: 1 1 0%;
+  min-width: 0px;
+  min-height: 44px;
+}
+.fxsplit__side .custom select {
+  min-height: 44px;
+}
+.result .hint {
+  font-size: 13px;
+}
+.cform .opt-hint, .cform .sw-field .opt-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 1px;
+}
+.result .hint, .privbox--w p.hint {
+  font-size: 12px;
+}
+.sw {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-inputs);
+  background: rgb(255, 255, 255);
+  font-style: inherit;
+  font-variant: inherit;
+  font-stretch: inherit;
+  line-height: inherit;
+  font-family: inherit;
+  font-optical-sizing: inherit;
+  font-size-adjust: inherit;
+  font-kerning: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-language-override: inherit;
+  color: var(--color-graphite);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+  font-weight: 400;
+  font-size: 14px;
+}
+.pop__t {
+  margin: 0px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-graphite);
+}
+.pop__row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pop__range {
+  margin: 0px;
+  font-size: 12px;
+  color: var(--color-soft-charcoal);
+}
+.pop__acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pop__cancel, .pop__done {
+  min-height: 36px;
+  padding: 0px 14px;
+  border-radius: 10px;
+  font-style: inherit;
+  font-variant: inherit;
+  font-weight: inherit;
+  font-stretch: inherit;
+  line-height: inherit;
+  font-family: inherit;
+  font-optical-sizing: inherit;
+  font-size-adjust: inherit;
+  font-kerning: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-language-override: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pop__cancel {
+  border: 1px solid var(--hairline);
+  background: rgb(255, 255, 255);
+  color: var(--color-graphite);
+}
+.pop__cancel:hover {
+  background: var(--tint);
+}
+.pop__done {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: rgb(255, 255, 255);
+  font-weight: 600;
+}
+.pop__done:hover {
+  background: var(--accent-hover);
+}
+.fxsplit__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+.sticky-cta {
+  position: fixed;
+}
+.sticky-cta > .composer__err {
+  position: absolute;
+  z-index: 25;
+  margin: 0px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(255, 243, 240);
+  border: 1px solid rgba(161, 74, 11, 0.35);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: rgba(0, 0, 0, 0.12) 0px 8px 24px;
+  bottom: calc(100% + 8px);
+  left: 16px;
+  right: 16px;
+}
+.composer__err[hidden] {
+  display: none;
+}
+.cform .fxsplit__side {
+  gap: 0px;
+}
+.cform .fxsplit__side .field > label {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cform .fxsplit__side .field > label > select {
+  flex: 1 1 0%;
+  min-width: 0px;
+}
+.cform .reveal-field > label {
+  grid-column: 1;
+}
+.cform .reveal-field > .passrow {
+  grid-column: 2;
+}
+.cform .sw:hover {
+  background: none;
+}
+.cform .fxsplit__side > .upload {
+  margin-top: 14px;
+}
+.cform .fxsplit__side .cta {
+  margin-top: 10px;
+}
+.cform .fxsplit__side .field, .cform .fxsplit__side .sw-field {
+  position: relative;
+}
+.cform .fxsplit__side .field {
+  position: relative;
+}
+.cform .fxsplit__side .field > .custom.pop[hidden] {
+  display: none;
+}
+.cform .pop__row input::-webkit-inner-spin-button, .cform .pop__row input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0px;
+}
+.cform .reveal-field > label > span {
+  white-space: nowrap;
+}
+.cform .fxsplit__side svg, .cform .fxsplit__side .field label > span svg, .cform .fxsplit__side .sw__txt svg, .cform .fxsplit__side .eyebtn svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+.cform .fxsplit__side .field label > span svg {
+  margin-top: 0px;
+  align-self: center;
+}
+.cform .fxsplit__side .field label > span {
+  align-items: center;
+}
+.cform .sw {
+  border: 0px;
+  padding: 4px 0px;
+  background: none;
+  font-size: 13px;
+  font-weight: 550;
+}
+.cform .sw__txt {
+  gap: 6px;
+}
+.cform .fxsplit__side .field label > span svg, .cform .fxsplit__side .sw__txt svg, .cform .fxsplit__side .eyebtn svg {
+  color: var(--color-soft-charcoal);
+}
+.cform .fxsplit__side .opt-hint::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  border-width: 6px;
+  border-style: solid;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  border-image: none;
+  border-top-color: var(--color-graphite);
+  left: var(--caret-x, 14px);
+}
+.cform .fxsplit__side .field:has(label > span:hover) .opt-hint, .cform .fxsplit__side .sw-field:has(.sw__txt:hover) .opt-hint {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.2s 0.6s, transform 0.2s 0.6s, visibility 0.6s;
+}
+.cform .fxsplit__side .field label > span, .cform .fxsplit__side .sw__txt {
+  cursor: help;
+  text-decoration: underline dotted rgba(22, 22, 24, 0.35);
+  text-underline-offset: 3px;
+}
+.cform .fxsplit__side .opt-hint {
+  position: absolute;
+  z-index: 20;
+  width: max-content;
+  max-width: min(280px, 100%);
+  margin: 0px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-graphite);
+  color: rgb(255, 255, 255);
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: rgba(0, 0, 0, 0.18) 0px 6px 18px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  left: var(--tip-x, 0px);
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s, visibility linear 0.15s;
+  bottom: var(--tip-bottom, calc(100% + 8px));
+}
+.cform .pop__row input {
+  text-align: center;
+  min-height: 40px;
+  flex: 1 1 0%;
+  min-width: 56px;
+  width: auto;
+}
+.cform .fxsplit__side > .field, .cform .fxsplit__side > .sw-field {
+  padding: 10px 0px;
+  border-bottom: 1px solid var(--hairline);
+  margin: 0px;
+  border-bottom-color: rgba(22, 22, 24, 0.06);
+}
+.cform .fxsplit__side .field > label > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  width: 140px;
+}
+.cform .reveal-field {
+  display: grid;
+  align-items: center;
+  column-gap: 12px;
+  grid-template-columns: 140px 1fr;
+}
+.cform .fxsplit__side .field > .custom.pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-height: 0px;
+  display: flex;
+  flex-flow: column;
+  align-items: stretch;
+  gap: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: rgb(255, 255, 255);
+  box-shadow: rgba(0, 0, 0, 0.14) 0px 12px 32px;
+  left: auto;
+  right: 0px;
+  width: calc(100% - 152px);
+  padding: 12px;
+}
+.cform .pop__acts button {
+  flex: 1 1 0%;
+}
+.result .ticket__link {
+  border: 2px solid rgba(var(--accent-rgb), .45);
+  background: rgb(255, 255, 255);
+  font-size: 15px;
+}
+.composer__area {
+  position: relative;
+}
+.composer__area > .composer__err {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 40px;
+  z-index: 5;
+  margin: 0px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(255, 241, 241);
+  border: 1px solid rgba(214, 40, 57, 0.35);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: rgba(0, 0, 0, 0.08) 0px 6px 18px;
+}
+.cform .pop__row select {
+  min-height: 40px;
+  flex: 0 0 auto;
+  min-width: 0px;
+  padding-left: 10px;
+  padding-right: 26px;
+  width: 104px;
+}
+.cform .pop__done {
+  background: var(--color-graphite);
+  border-color: var(--color-graphite);
+  color: rgb(255, 255, 255);
+  box-shadow: none;
+}
+.cform .pop__done:hover {
+  background: rgb(0, 0, 0);
+  border-color: rgb(0, 0, 0);
+}
+.cform .linkfield {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.cform .linkfield .ticket__link {
+  padding-right: 104px;
+  color: var(--color-graphite);
+}
+.cform .ticket__acts .btn {
+  min-height: 44px;
+  border: 1px solid var(--hairline);
+  background: rgb(255, 255, 255);
+  color: var(--color-graphite);
+  font-weight: 550;
+}
+.cform .ticket__acts .btn:hover {
+  background: var(--tint);
+  border-color: var(--color-soft-charcoal);
+}
+.cform .ticket__acts .btn svg {
+  color: var(--color-soft-charcoal);
+}
+.cform .ticket__qr .qrimg {
+  width: 240px;
+  height: 240px;
+}
+.cform .ticket__qr p {
+  width: 240px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+.cform .linkfield--muted input {
+  width: 100%;
+  height: 42px;
+  padding: 0px 92px 0px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: rgb(255, 255, 255);
+  font-size: 13px;
+  color: var(--color-soft-charcoal);
+  text-overflow: ellipsis;
+}
+.cform .linkfield--muted .linkfield__copy:hover {
+  color: var(--color-graphite);
+  border-color: var(--color-soft-charcoal);
+}
+@media (max-width: 560px) {
+.cform .sumchips {
+  margin-left: 0px;
+}
+}
+@media (max-width: 560px) {
+.cform .ticket__qr .qrimg, .cform .ticket__qr p {
+  width: 200px;
+}
+}
+@media (max-width: 560px) {
+.cform .ticket__qr .qrimg {
+  height: 200px;
+}
+}
+.cform .linkfield__copy:active:not(:disabled) {
+  transform: translateY(calc(-50% + 1px));
+}
+.cform .linkfield__copy {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 84px;
+  justify-content: center;
+}
+.cform .copied {
+  display: none;
+}
+.cform .linkfield .linkfield__copy {
+  width: 96px;
+  min-width: 0px;
+}
+.cform .linkfield--muted .linkfield__copy {
+  right: 6px;
+  min-height: 30px;
+  padding: 0px 10px;
+  font-size: 13px;
+  background: var(--tint);
+  border: 1px solid var(--hairline);
+  color: var(--color-soft-charcoal);
+  width: 88px;
+}
+.cform .linkfield--muted input:focus, .cform .linkfield--muted input:focus-visible {
+  outline: none;
+  border-color: rgba(161, 74, 11, 0.6);
+  box-shadow: rgba(161, 74, 11, 0.14) 0px 0px 0px 3px;
+}
+.cform .sendlabel {
+  margin: 0px 0px 10px;
+}
+.cform .ticket__qr {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 16px 18px;
+  margin-top: 12px;
+}
+.cform .privbox--w .privbox__t {
+  margin-bottom: 6px;
+}
+.cform .privbox--w p.hint {
+  margin-bottom: 14px;
+}
+.cform .ticket__ok {
+  margin-bottom: 8px;
+}
+.cform .sumchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -2px 0px 16px 46px;
+  padding: 0px;
+  list-style: none;
+  margin-bottom: 36px;
+}
+.cform .ticket__acts {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.cform .privbox.privbox--w {
+  margin-top: 48px;
+  padding: 20px;
+}
+.cform .ticket__again {
+  margin-top: 44px;
+}
+/* parts the script creates or switches on: chips, QR, a bad file, a wrong custom value */
+.cform .sumchips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 99px;
+  background: var(--tint);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-graphite);
+}
+.cform .sumchips svg {
+  width: 12px;
+  height: 12px;
+  color: var(--color-soft-charcoal);
+}
+.cform .ticket__qr .qrimg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cform .drop.is-bad {
+  border-color: var(--danger);
+  background: #fff3f0;
+}
+.cform .drop.is-bad svg,
+.cform .drop.is-bad b,
+.cform .pop__range.is-bad {
+  color: var(--danger);
+}
+.cform .sw[aria-checked="true"] .sw__track {
+  background: var(--accent);
+}
+.cform .sw[aria-checked="true"] .sw__knob {
+  transform: translateX(18px);
+}
+.cform .ticket__acts .btn[aria-expanded="true"] {
+  background: var(--tint);
+  border-color: var(--color-graphite);
+}
+/* product additions to the prototype */
+.cform .eyebtn svg + svg,
+.cform .eyebtn[aria-pressed="true"] svg:first-child {
+  display: none;
+}
+.cform .eyebtn[aria-pressed="true"] svg + svg {
+  display: block;
+}
+.cform .composer__area textarea[aria-invalid="true"],
+.cform .pop__row input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+/* the error stays visible while the field has focus */
+.cform .pop__row input[aria-invalid="true"]:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(161, 74, 11, 0.18);
+}
+.cform .pop__row input {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-inputs);
+  background: #fff;
+  font-size: 16px;
+}
+/* touch: a tap on the field name shows its hint */
+.cform .fxsplit__side .is-tip .opt-hint {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  /* the hover delay is for a passing mouse; a tap shows the hint at once */
+  transition: opacity 0.15s !important;
+}
+/* hint of the first row has no room above it inside the frame */
+.cform .fxsplit__side .tip-below .opt-hint {
+  bottom: auto;
+  top: calc(100% - 4px);
+}
+.cform .fxsplit__side .tip-below .opt-hint::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--color-graphite);
+}
+.cform .sticky-cta.is-off {
+  display: none;
+}
+/* Share and QR stay equal on phones too */
+@media (max-width: 560px) {
+  .cform .ticket__acts .btn:first-child {
+    grid-column: auto;
+  }
+}
+/* room for the sticky button under the form, so it never covers the last line */
+@media (max-width: 860px) {
+  .cform form.composer {
+    margin-bottom: 84px;
+  }
+}
+/* narrow phones: a shorter name column, so the lists show their values, and the popover as wide as the row */
+@media (max-width: 400px) {
+  .cform .fxsplit__side .field > label > span {
+    width: 112px;
+  }
+  .cform .reveal-field {
+    grid-template-columns: 112px 1fr;
+  }
+}
+/* phones: the popover is as wide as the row, the number field gets room next to the unit */
+@media (max-width: 520px) {
+  .cform .fxsplit__side .field > .custom.pop {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+}
+/* phones: Copy sits in the bottom right corner of the link field, so the link gets the full width */
+@media (max-width: 560px) {
+  .cform .linkfield:not(.linkfield--muted) .ticket__link {
+    padding: 14px 16px 58px;
+  }
+  .cform .linkfield:not(.linkfield--muted) .linkfield__copy {
+    top: auto;
+    bottom: 8px;
+    transform: none;
+  }
+  .cform .linkfield:not(.linkfield--muted) .linkfield__copy:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+@media (max-width: 560px) {
+  .cform .sumchips {
+    margin-left: 0;
+  }
+}
+/* 320 px: the name goes above its control, so every value shows in full */
+@media (max-width: 360px) {
+  .cform .fxsplit__side .field > label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .cform .fxsplit__side .field > label > span {
+    width: auto;
+  }
+  .cform .reveal-field {
+    grid-template-columns: 1fr;
+    row-gap: 6px;
+  }
+  .cform .reveal-field > .passrow {
+    grid-column: 1;
+  }
+}
+/* a narrow settings column (861-900 px) still leaves the popover room for its buttons */
+.cform .fxsplit__side .field > .custom.pop {
+  min-width: 232px;
+}
+/* a long file name wraps inside the drop box instead of widening the page */
+.cform .drop b,
+.cform .drop span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* phones: the QR keeps 240 px where the card has room for it */
+@media (max-width: 560px) {
+  .cform .ticket__qr .qrimg,
+  .cform .ticket__qr p {
+    width: min(240px, 100%);
+  }
+  .cform .ticket__qr .qrimg {
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+/* the number and the unit share the row and shrink together, so neither leaves the popover in any browser */
+.cform .pop__row > * {
+  min-width: 0;
+}
+.cform .pop__row select {
+  flex: 0 1 104px;
+}
+.cform .pop__row input {
+  flex: 1 1 56px;
+}

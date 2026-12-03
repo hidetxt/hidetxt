@@ -2,3 +2,4 @@ hidetxt
 *.md
 install.sh
 Dockerfile
+docs

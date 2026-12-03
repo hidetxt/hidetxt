@@ -1,54 +1,78 @@
 {{define "compose"}}{{template "top" .}}
-<section class="{{if .Embed}}embed{{else}}note-wrap{{end}}">
-<div class="{{if not .Embed}}wrap wrap--note{{end}}">
-<div id="compose" class="composer card">
-  <noscript><p class="notice">{{.Name}} encrypts your note in the browser, so creating a note needs JavaScript. Nothing you type is sent anywhere until you press the button - and then only as ciphertext.</p></noscript>
-  <form class="composer__form" autocomplete="off" data-form>
-    <label class="visually-hidden" for="note">Secret note</label>
-    <div class="composer__area">
-      <textarea id="note" rows="7" maxlength="100000" placeholder="Paste a password, API key, or any text you want read only once…" spellcheck="false" required data-text></textarea>
-      <div class="composer__meta"><span class="file-name" data-file hidden></span><span data-count>0</span> / 100,000 characters</div>
-    </div>
-    <div class="composer__opts">
-      <label class="field"><span>{{icon "clock"}}Expires after</span><select data-expiry>
-        <option value="300">5 minutes</option><option value="3600">1 hour</option><option value="86400" selected>1 day</option><option value="604800">7 days</option><option value="2592000">30 days</option>
-      </select></label>
-      <label class="field"><span>{{icon "flame"}}Readable</span><select data-views>
-        <option value="1" selected>Once - burn after reading</option><option value="2">2 times</option><option value="3">3 times</option><option value="5">5 times</option><option value="10">10 times</option>
-      </select></label>
-      <label class="field field--grow"><span>{{icon "key"}}Passphrase (optional)</span><input type="password" maxlength="256" placeholder="Share it through another channel" autocomplete="new-password" data-pass></label>
-    </div>
-    <div class="composer__foot">
-      <label class="check"><input type="checkbox" data-receipt><span>{{icon "bell"}}Let me check if it was read</span></label>
-      <label class="btn btn--ghost btn--sm upload">{{icon "file"}}<span>Load .txt file</span><input type="file" accept=".txt,text/plain" class="visually-hidden" data-upload></label>
-      <button class="btn btn--blue composer__go" type="submit" data-go>{{icon "lock"}}<span data-go-label>Create secret link</span></button>
-    </div>
-    <p class="composer__err" role="alert" data-err hidden></p>
-  </form>
-  <div class="composer__result" data-result hidden>
-    <p class="composer__ok">{{icon "check"}}<span>Your secret link is ready</span></p>
-    <div class="linkbox">
-      <input class="mono" readonly aria-label="Secret link" data-link>
-      <button class="btn btn--blue" type="button" data-copy="link">{{icon "copy"}}<span>Copy link</span></button>
-    </div>
-    <p class="hint">Everything after the <b>#</b> is the decryption key. It exists only in this link - not on our server. Send it through a channel you trust.</p>
-    <div class="composer__tools">
-      <button class="btn btn--outline btn--sm" type="button" aria-expanded="false" data-qr-toggle>{{icon "qr"}}<span>Show QR code</span></button>
-      <span class="meta" data-meta></span>
-    </div>
-    <div class="qr" data-qr hidden></div>
-    <div class="statusbox">
-      <p class="statusbox__t">{{icon "eye"}}<span>Private status link - for you only</span></p>
-      <div class="linkbox linkbox--sm">
-        <input class="mono" readonly aria-label="Status link" data-status>
-        <button class="btn btn--outline btn--sm" type="button" data-copy="status"><span>Copy status link</span></button>
-      </div>
-      <p class="hint">Open it later to see whether the note was read, or to destroy it before anyone does. Do not send this one.</p>
-    </div>
-    <button class="btn btn--ghost btn--sm" type="button" data-again>Create another secret</button>
-  </div>
-  <p class="composer__reassure">{{icon "shield"}}<span>Your note is deleted from the server after its last allowed view.</span></p>
-</div>
-</div>
-</section>
+{{template "composer" .}}
 {{template "bottom" .}}{{end}}
+{{define "composer"}}<section class="cform {{if .Embed}}embed{{else if .Inline}}inline{{else}}note-wrap{{end}}"{{if .Inline}} aria-label="Create a one-time secret note"{{end}}>
+<div class="{{if not (or .Embed .Inline)}}wrap {{end}}fx-wrap">
+{{if not (or .Embed .Inline)}}<h1 class="visually-hidden">Send a one-time secret</h1>{{end}}
+<noscript><p class="notice">{{.Name}} encrypts your note in the browser, so creating a note needs JavaScript. Nothing you type is sent anywhere until you press the button - and then only as ciphertext.</p></noscript>
+<form id="compose" class="composer card" autocomplete="off" novalidate data-form>
+  <div class="fxsplit">
+    <div class="fxsplit__main">
+      <div class="composer__area">
+        <div class="drop" data-drop hidden>{{icon "drop"}}<b data-drop-title>Drop a text file here</b><span>.txt, .md, .csv, .json, .log, .xml, .yaml</span><span>Its text goes into the note. The file itself is not uploaded.</span></div>
+        <label class="visually-hidden" for="note">Secret note</label>
+        <textarea id="note" rows="6" maxlength="100000" spellcheck="false" placeholder="Paste a password, API key, or any text you want read only once. You can also drop a text file here." data-text></textarea>
+        <p class="composer__err" role="alert" data-err hidden></p>
+        <div class="composer__meta"><span class="file-name" data-file hidden></span><span><span data-count>0</span> / 100,000</span></div>
+      </div>
+    </div>
+    <div class="fxsplit__side">
+      <div class="field">
+        <label><span data-tip-name>{{icon "clock"}}Expires after</span><select aria-describedby="hint-expiry" data-expiry>
+          <option value="300">5 minutes</option><option value="3600">1 hour</option><option value="86400" selected>1 day</option><option value="604800">7 days</option><option value="2592000">30 days</option><option value="custom">Custom…</option>
+        </select></label>
+        <div class="custom pop" role="dialog" aria-label="Custom expiry" data-custom="expiry" hidden>
+          <p class="pop__t">Delete after</p>
+          <div class="pop__row"><input type="text" inputmode="numeric" maxlength="5" value="3" aria-label="Expiry amount" aria-describedby="range-expiry" data-num><select aria-label="Expiry unit" data-unit><option value="60">minutes</option><option value="3600">hours</option><option value="86400" selected>days</option></select></div>
+          <p class="pop__range" id="range-expiry" data-range>From 5 minutes up to 30 days.</p>
+          <div class="pop__acts"><button class="pop__cancel" type="button" data-cancel>Cancel</button><button class="pop__done" type="button" data-done>Done</button></div>
+        </div>
+        <p class="opt-hint" id="hint-expiry" role="tooltip">Deleted at this time even if no one has read it.</p>
+      </div>
+      <div class="field">
+        <label><span data-tip-name>{{icon "flame"}}Can be read</span><select aria-describedby="hint-views" data-views>
+          <option value="1" selected>Once</option><option value="2">2 times</option><option value="3">3 times</option><option value="5">5 times</option><option value="10">10 times</option><option value="custom">Custom…</option>
+        </select></label>
+        <div class="custom pop" role="dialog" aria-label="Custom number of views" data-custom="views" hidden>
+          <p class="pop__t">How many times it can be read</p>
+          <div class="pop__row"><input type="text" inputmode="numeric" maxlength="3" value="20" aria-label="Number of views" aria-describedby="range-views" data-num></div>
+          <p class="pop__range" id="range-views" data-range>From 1 to 100 views.</p>
+          <div class="pop__acts"><button class="pop__cancel" type="button" data-cancel>Cancel</button><button class="pop__done" type="button" data-done>Done</button></div>
+        </div>
+        <p class="opt-hint" id="hint-views" role="tooltip">Deleted right after the last allowed view.</p>
+      </div>
+      <div class="field reveal-field">
+        <label for="pass"><span data-tip-name>{{icon "key"}}Passphrase</span></label>
+        <div class="passrow"><input id="pass" type="password" maxlength="256" placeholder="Optional" autocomplete="new-password" aria-describedby="hint-pass" data-pass><button class="eyebtn" type="button" aria-label="Show passphrase" aria-pressed="false" data-eye>{{icon "eye"}}{{icon "eyeoff"}}</button></div>
+        <p class="opt-hint" id="hint-pass" role="tooltip">The reader needs it too. Send it another way, for example by phone.</p>
+      </div>
+      <div class="receipt sw-field">
+        <button type="button" class="sw" role="switch" aria-checked="false" aria-describedby="hint-receipt" data-receipt><span class="sw__txt" data-tip-name>{{icon "bell"}}Status link</span><span class="sw__track" aria-hidden="true"><span class="sw__knob"></span></span></button>
+        <p class="opt-hint" id="hint-receipt" role="tooltip">Turn on if you want to know the status: you get a private status link that shows if and when the note was opened, and lets you destroy it early.</p>
+      </div>
+      <label class="btn btn--ghost btn--sm upload upload--wide">{{icon "file"}}<span>Load a text file</span><input type="file" accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,text/plain" class="visually-hidden" data-upload></label>
+      <button class="btn btn--blue cta cta--side" type="submit" data-go>{{icon "lock"}}<span>Create secret link</span></button>
+    </div>
+  </div>
+  <p class="composer__reassure">{{icon "shield"}}<span>The note is deleted from the server after its last allowed view.</span></p>
+  <div class="sticky-cta" data-sticky><p class="composer__err" role="alert" data-err hidden></p><button class="btn btn--blue cta" type="submit" data-go>{{icon "lock"}}<span>Create secret link</span></button></div>
+</form>
+<div class="composer card result" tabindex="-1" data-result hidden>
+  <div class="ticket__ok"><i>{{icon "check"}}</i><h2>Your secret link is ready</h2></div>
+  <ul class="sumchips" aria-label="Note settings" data-chips></ul>
+  <p class="sendlabel">{{icon "send"}}Secret link</p>
+  <div class="linkfield"><div class="ticket__link mono" aria-label="Secret link" data-link></div><button class="btn btn--blue btn--sm linkfield__copy" type="button" data-copy="link">{{icon "copy"}}<span>Copy</span></button></div>
+  <div class="ticket__acts">
+    <button class="btn btn--outline" type="button" data-share>{{icon "share"}}<span>Share</span></button>
+    <button class="btn btn--outline" type="button" aria-expanded="false" data-qr-toggle>{{icon "qr"}}<span>QR code</span></button>
+  </div>
+  <div class="ticket__qr" data-qr hidden><div class="qrimg" data-qr-img></div><p>Scan with a phone camera to open the note there. The QR holds the full link with the key.</p></div>
+  <div class="privbox privbox--w" data-statusbox hidden>
+    <p class="privbox__t">{{icon "eye"}}<span>Status link, only for you</span><em>Don't send</em></p>
+    <p class="hint">Open it later to see if and when the note was read, or to destroy it. It is not the note: the person who gets it can only destroy your note, not read it.</p>
+    <div class="linkfield linkfield--muted"><input class="mono" readonly aria-label="Status link" data-status><button class="btn btn--outline btn--sm linkfield__copy" type="button" data-copy="status">{{icon "copy"}}<span>Copy</span></button></div>
+  </div>
+  <div class="ticket__again"><button class="btn btn--ghost btn--sm" type="button" data-again>{{icon "plus"}}<span>Create another secret</span></button></div>
+</div>
+</div>
+</section>{{end}}

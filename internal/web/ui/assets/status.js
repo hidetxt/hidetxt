@@ -1,5 +1,5 @@
 // The manage token lives in the #fragment of the private status link, so it never shows up in logs.
-import { $, fmtDate, postJson, show } from "./common.js";
+import { $, busy, fmtDate, postJson, show } from "./common.js";
 
 const id = location.pathname.split("/")[2] || "";
 const STATES = {
@@ -41,10 +41,15 @@ function row(dl, term, ...values) {
   dl.append(dt, dd);
 }
 
+// the sender usually keeps this page open waiting for the read; a finished note also shows in the tab title
+let active = false;
+const baseTitle = document.title;
+
 function render(st) {
   const dl = $("kv");
   dl.replaceChildren();
-  const active = st.state === "unread" || st.state === "partially_read";
+  active = st.state === "unread" || st.state === "partially_read";
+  document.title = active ? baseTitle : `${STATES[st.state] || st.state} - ${baseTitle}`;
   row(dl, "Status", STATES[st.state] || st.state);
   row(dl, "Created", fmtDate(st.created));
   row(dl, active ? "Expires" : "Record kept until", fmtDate(st.expiresAt));
@@ -53,12 +58,22 @@ function render(st) {
   if (st.goneAt) row(dl, "Ciphertext deleted", fmtDate(st.goneAt));
   show(dl, true);
   show($("destroy"), active);
+  $("checked").textContent = `Checked at ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
 
-async function load() {
+// one status request at a time; a caller that needs fresh data waits for the running one, then asks again
+let inflight = null;
+function load() {
+  inflight ??= check().finally(() => (inflight = null));
+  return inflight;
+}
+
+async function check() {
+  const btn = $("refresh");
   fail("");
-  show($("checking"), true);
-  $("refresh").disabled = true;
+  // the first check has nothing to show yet; a refresh keeps the table and shows it on the button
+  show($("checking"), $("kv").hidden);
+  busy(btn, true);
   try {
     render(await call("status"));
   } catch (e) {
@@ -67,13 +82,16 @@ async function load() {
     fail(e.message);
   } finally {
     show($("checking"), false);
-    $("refresh").disabled = false;
+    busy(btn, false);
   }
 }
 
 function confirming(on) {
   show($("confirm"), on);
   show($("tools"), !on);
+  // the safe choice gets focus; closing returns it where it was
+  if (on) $("cancel").focus();
+  else if (!$("destroy").hidden) $("destroy").focus();
 }
 
 $("refresh").addEventListener("click", load);
@@ -83,11 +101,19 @@ $("yes").addEventListener("click", async () => {
   confirming(false);
   try {
     await call("destroy");
+    // a refresh started before the destroy would paint the old state
+    await inflight;
     await load();
+    $("refresh").focus();
   } catch (e) {
     fail(e.message);
   }
 });
+
+// check again every 30 s while the page is visible and the note can still change; never under an open confirm
+const quiet = () => document.visibilityState === "visible" && active && $("confirm").hidden;
+setInterval(() => quiet() && load(), 30_000);
+document.addEventListener("visibilitychange", () => quiet() && load());
 
 if (!/^[A-Za-z0-9_-]{32}$/.test(token)) {
   show($("checking"), false);

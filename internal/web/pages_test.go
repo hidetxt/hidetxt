@@ -1,8 +1,12 @@
 package web
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPages(t *testing.T) {
@@ -18,6 +22,8 @@ func TestPages(t *testing.T) {
 	for path, want := range map[string]string{
 		"/":                         "data-form",
 		"/?embed=1":                 `data-parent="https://hidetxt.com"`,
+		"/new?embed=1":              `data-parent="https://hidetxt.com"`,
+		"/new":                      "data-form",
 		"/n/AAAAAAAAAAAAAAAAAAAAAA": "data-reveal",
 		"/s/AAAAAAAAAAAAAAAAAAAAAA": "data-refresh",
 		"/assets/crypto.mjs":        "export async function seal",
@@ -35,10 +41,76 @@ func TestPages(t *testing.T) {
 	if strings.Contains(e.do("GET", "/?embed=1", nil, "").Body.String(), `class="hdr"`) {
 		t.Error("embed shows the header")
 	}
+	// one host for site and app: the composer reports its height to its own origin
+	self, err := Pages(Site{Name: "HideTXT", Home: "/", Version: "test", Parent: "self"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.app.Pages = self
+	e.app.FrameAncestors = "self"
+	e.h = e.app.Handler()
+	if body := e.do("GET", "/new?embed=1", nil, "").Body.String(); !strings.Contains(body, `data-parent="self"`) {
+		t.Error("self: no data-parent")
+	}
+	e.app.Pages = pages
+	e.app.FrameAncestors = "https://hidetxt.com"
+	e.h = e.app.Handler()
 	ref := e.do("POST", "/api/v1/notes/AAAAAAAAAAAAAAAAAAAAAA/open", map[string]any{}, "").Body.String()
-	for _, p := range []string{"/nope", "/assets/", "/assets/missing.js", "/n/"} {
+	for _, p := range []string{"/nope", "/assets/", "/assets/missing.js", "/n/", "/new/"} {
 		if w := e.do("GET", p, nil, ""); w.Code != 404 || w.Body.String() != ref {
 			t.Errorf("%s: %d %q", p, w.Code, w.Body)
 		}
+	}
+}
+
+func TestSiteChrome(t *testing.T) {
+	for _, full := range []bool{true, false} {
+		e := newEnv(t)
+		pages, err := Pages(Site{Name: "HideTXT", Home: "/", Version: "test", Parent: "self", SiteChrome: full})
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.app.Pages = pages
+		e.h = e.app.Handler()
+		for _, path := range []string{"/new", "/n/AAAAAAAAAAAAAAAAAAAAAA", "/s/AAAAAAAAAAAAAAAAAAAAAA"} {
+			body := e.do("GET", path, nil, "").Body.String()
+			site := strings.Contains(body, `class="ftr__grid"`) && strings.Contains(body, `href="/privnote-alternative/"`) &&
+				strings.Contains(body, "menu-btn") && strings.Contains(body, fmt.Sprintf("© %d HideTXT", time.Now().Year()))
+			if site != full || strings.Contains(body, "{{") || strings.Contains(body, "ftr--app") == full {
+				t.Errorf("site chrome %v, %s: wrong header or footer", full, path)
+			}
+		}
+		if body := e.do("GET", "/new", nil, ""); strings.Count(body.Body.String(), "<h1") != 1 {
+			t.Errorf("site chrome %v: /new needs exactly one h1", full)
+		}
+		if body := e.do("GET", "/new?embed=1", nil, "").Body.String(); strings.Contains(body, "<header") || strings.Contains(body, "<footer") || strings.Contains(body, "<h1") {
+			t.Errorf("site chrome %v: embed shows a header or footer", full)
+		}
+	}
+}
+
+func TestAssetsRevalidate(t *testing.T) {
+	e := newEnv(t)
+	pages, err := Pages(Site{Name: "HideTXT", Home: "/", Version: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.app.Pages = pages
+	e.h = e.app.Handler()
+	w := e.do("GET", "/assets/common.js", nil, "")
+	tag := w.Header().Get("ETag")
+	// a deploy must reach browsers at once: no max-age without a way to revalidate
+	if w.Code != 200 || !strings.Contains(w.Header().Get("Cache-Control"), "no-cache") || !strings.HasPrefix(tag, `"`) {
+		t.Fatalf("headers: %d %q %q", w.Code, w.Header().Get("Cache-Control"), tag)
+	}
+	req := httptest.NewRequest("GET", "/assets/common.js", nil)
+	req.Header.Set("If-None-Match", tag)
+	rec := httptest.NewRecorder()
+	e.h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotModified {
+		t.Fatalf("revalidation: %d", rec.Code)
+	}
+	if other := e.do("GET", "/assets/app.css", nil, "").Header().Get("ETag"); other == tag {
+		t.Fatal("two files share an ETag")
 	}
 }

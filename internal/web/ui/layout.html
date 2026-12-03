@@ -8,12 +8,17 @@
 <meta name="theme-color" content="#d91f35">
 <title>{{.Title}} - {{.Name}}</title>
 <meta name="description" content="{{.Description}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{.Name}}">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Description}}">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/app.css">
 <script type="module" src="/assets/{{.Script}}"></script>
 </head>
 <body{{if .Embed}} class="is-embed" data-parent="{{.Parent}}"{{end}}>
-{{if not .Embed}}<header class="hdr">
+{{if .Embed}}{{else if .SiteChrome}}{{template "site-header" .}}{{else}}<header class="hdr">
   <div class="wrap hdr__in">
     <a class="logo" href="{{.Home}}" aria-label="{{.Name}} home"><span class="logo__mark">{{icon "logo"}}</span><span>Hide<b>TXT</b></span></a>
     {{if .HeaderLinks}}<nav class="nav" aria-label="Main">{{range .HeaderLinks}}<a href="{{.URL}}">{{.Label}}</a>{{end}}</nav>{{end}}
@@ -23,7 +28,7 @@
 {{end}}
 
 {{define "bottom"}}</main>
-{{if not .Embed}}<footer class="ftr ftr--app">
+{{if .Embed}}{{else if .SiteChrome}}{{template "site-footer" .}}{{else}}<footer class="ftr ftr--app">
   <div class="wrap">
     <div class="verify-strip">
       <span class="verify-strip__icon">{{icon "code"}}</span>

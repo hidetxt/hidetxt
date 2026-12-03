@@ -1,7 +1,7 @@
 // Reading is a POST behind a click, so link-preview bots (GET only) can't burn notes.
 // The key comes from location.hash and never leaves this page.
 import { open, readToken, stretch } from "./crypto.mjs";
-import { $, copyButton, fmtDate, postJson, show, txtName } from "./common.js";
+import { $, busy, copyButton, fmtDate, isBusy, postJson, show, txtName } from "./common.js";
 
 const id = location.pathname.split("/")[2] || "";
 const cards = ["loading", "gone", "unavailable", "ready", "plain"];
@@ -11,6 +11,8 @@ let key = "";
 let read = "";
 let meta = null;
 let plain = null;
+const goneText = $("gone-text").textContent;
+const goneHint = $("gone-hint").textContent;
 
 function fail(msg) {
   err.textContent = msg;
@@ -24,6 +26,8 @@ function unavailable(msg) {
 
 async function load() {
   only("loading");
+  $("gone-text").textContent = goneText;
+  $("gone-hint").textContent = goneHint;
   key = location.hash.slice(1);
   if (!window.crypto?.subtle) {
     $("retry").hidden = true;
@@ -54,9 +58,9 @@ async function load() {
 
 async function reveal() {
   const btn = $("reveal");
-  if (btn.disabled) return;
+  if (isBusy(btn)) return;
   fail("");
-  btn.disabled = true;
+  busy(btn, true);
   const label = $("reveal-label");
   const idle = label.textContent;
   try {
@@ -64,7 +68,10 @@ async function reveal() {
     let auth;
     if (meta.hasPassword) {
       const pass = $("pass").value;
-      if (!pass) return fail("Enter the passphrase the sender gave you.");
+      if (!pass) {
+        $("pass").focus();
+        return fail("Enter the passphrase the sender gave you.");
+      }
       label.textContent = "Checking passphrase…";
       ({ encPart, auth } = await stretch(pass, meta.salt, meta.kdf));
     }
@@ -73,14 +80,23 @@ async function reveal() {
     if (!res) return fail("Could not reach the server. Check your connection and try again.");
     if (res.status === 403) {
       const n = res.data.attemptsLeft;
+      // ready for the next try without a click into the field
+      $("pass").focus();
+      $("pass").select();
       return fail(`Wrong passphrase. ${n} ${n === 1 ? "attempt" : "attempts"} left before the note is destroyed.`);
     }
     if (res.status === 410) {
-      show(btn, false);
-      show($("pass-field"), false);
-      return fail("Too many wrong passphrases - the note has been destroyed.");
+      $("gone-text").textContent = "Too many wrong passphrases were entered, so the note has been destroyed. There is nothing left to recover - not even by us.";
+      $("gone-hint").textContent = "Ask the sender for a new note and the right passphrase.";
+      only("gone");
+      // the button that had focus is gone; land on the heading that says why
+      return $("gone-title").focus();
     }
-    if (res.status === 404) return only("gone");
+    if (res.status === 404) {
+      // read in another tab meanwhile
+      only("gone");
+      return $("gone-title").focus();
+    }
     if (res.status === 429) return fail("Too many attempts. Please wait a minute.");
     if (!res.ok) return fail(`Something went wrong (${res.data.error || res.status}).`);
     try {
@@ -95,15 +111,16 @@ async function reveal() {
     history.replaceState(history.state, "", location.pathname);
     $("secret").textContent = plain.t;
     $("plain-title").textContent = plain.n ? `Decrypted in your browser - ${txtName(plain.n)}` : "Decrypted in your browser";
-    show($("download"), !!plain.n);
     const left = res.data.viewsLeft;
+    // the last view gets the warning look: after this page the text is gone
+    $("left").classList.toggle("notice--warn", left === 0);
     $("left").textContent =
       left > 0
         ? `This note can be opened ${left} more ${left === 1 ? "time" : "times"}.`
         : "This note has been deleted from the server. Copy what you need now - after you leave this page it is gone for good.";
     only("plain");
   } finally {
-    btn.disabled = false;
+    busy(btn, false);
     label.textContent = idle;
   }
 }
@@ -111,7 +128,7 @@ async function reveal() {
 $("reveal").addEventListener("click", reveal);
 $("pass").addEventListener("keydown", (e) => e.key === "Enter" && reveal());
 $("retry").addEventListener("click", load);
-$("copy").addEventListener("click", (e) => copyButton(e.currentTarget, plain.t));
+$("copy").addEventListener("click", (e) => copyButton(e.currentTarget, plain.t, $("secret")));
 $("download").addEventListener("click", () => {
   const a = Object.assign(document.createElement("a"), {
     href: URL.createObjectURL(new Blob([plain.t], { type: "text/plain" })),
