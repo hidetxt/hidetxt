@@ -111,6 +111,8 @@ async function reveal() {
     history.replaceState(history.state, "", location.pathname);
     $("secret").textContent = plain.t;
     $("plain-title").textContent = plain.n ? `Decrypted in your browser - ${txtName(plain.n)}` : "Decrypted in your browser";
+    // the label names the type the file is saved as (.md stays .md)
+    $("download").querySelector("span").textContent = `Download .${txtName(plain.n).split(".").pop()}`;
     const left = res.data.viewsLeft;
     // the last view gets the warning look: after this page the text is gone
     $("left").classList.toggle("notice--warn", left === 0);
