@@ -178,7 +178,7 @@ func TestBadInput(t *testing.T) {
 		"unknown key":  {with("x", 1), 400},
 		"padded b64":   {with("iv", base64.URLEncoding.EncodeToString(rnd(11))), 400},
 		"std b64":      {with("ct", "a+b/"), 400},
-		"views 4":      {with("views", 4), 400},
+		"views 101":    {with("views", 101), 400},
 		"low kdf":      {with("kdf", 100000), 400},
 		"no read":      {with("read", nil), 400},
 		"ct too long":  {with("ct", strings.Repeat("A", maxCTChars+4)), 413},
@@ -246,15 +246,25 @@ func TestHeaders(t *testing.T) {
 	e.app.FrameAncestors = "https://hidetxt.com"
 	e.app.Pages = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "page") })
 	e.h = e.app.Handler()
-	for _, p := range []string{"/", "/n/x", "/health", "/nope"} {
+	for _, p := range []string{"/", "/new", "/n/x", "/s/x", "/health", "/nope"} {
 		w := e.do("GET", p, nil, "")
 		csp := w.Header().Get("Content-Security-Policy")
 		if !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe") || w.Header().Get("Cache-Control") != "no-store" {
 			t.Errorf("%s: %q", p, csp)
 		}
+		composer := p == "/" || p == "/new"
 		framed := strings.Contains(csp, "frame-ancestors https://hidetxt.com")
-		if framed != (p == "/") || (w.Header().Get("X-Frame-Options") == "") != (p == "/") {
+		if framed != composer || (w.Header().Get("X-Frame-Options") == "") != composer {
 			t.Errorf("%s framing: %q %q", p, csp, w.Header().Get("X-Frame-Options"))
+		}
+	}
+	// one host for the site and the app: the composer may be framed by its own origin only
+	e.app.FrameAncestors = "self"
+	e.h = e.app.Handler()
+	for p, want := range map[string]string{"/": "frame-ancestors 'self'", "/new": "frame-ancestors 'self'", "/n/x": "frame-ancestors 'none'", "/s/x": "frame-ancestors 'none'"} {
+		w := e.do("GET", p, nil, "")
+		if csp := w.Header().Get("Content-Security-Policy"); !strings.HasSuffix(csp, want) || (w.Header().Get("X-Frame-Options") == "") != strings.HasSuffix(want, "'self'") {
+			t.Errorf("self %s: %q %q", p, csp, w.Header().Get("X-Frame-Options"))
 		}
 	}
 }
@@ -375,7 +385,7 @@ func TestDailyBytesPerClient(t *testing.T) {
 	// notes the store refuses cost nothing
 	for i := 0; i < 40; i++ {
 		clock = clock.Add(61 * time.Second)
-		bad := map[string]any{"ct": enc(rnd(300_000)), "iv": enc(rnd(12)), "read": enc(rnd(32)), "views": 7, "expiresIn": 3600}
+		bad := map[string]any{"ct": enc(rnd(300_000)), "iv": enc(rnd(12)), "read": enc(rnd(32)), "views": 101, "expiresIn": 3600}
 		if c := e.do("POST", "/api/v1/notes", bad, "203.0.113.9").Code; c != 400 {
 			t.Fatalf("invalid note %d", c)
 		}

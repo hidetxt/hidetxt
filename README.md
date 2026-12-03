@@ -1,8 +1,84 @@
+<a href="https://hidetxt.com"><img src="docs/hero.png" alt="HideTXT: one-time secrets the server can't read. Encrypted in the browser, one Go binary, AGPL-3.0." width="100%"></a>
+
 # HideTXT
 
-One-time secret notes with zero-knowledge encryption. The browser encrypts the note with AES-256-GCM under a key that lives only in the link's `#fragment`, so the server stores ciphertext it cannot read and deletes it after the last allowed view or at expiry. One Go binary with an embedded SQLite database, no other services.
+[![Try it](https://img.shields.io/badge/Try_it-hidetxt.com-d91f35?style=flat-square)](https://hidetxt.com)
+[![Release](https://img.shields.io/github/v/release/hidetxt/hidetxt?style=flat-square&color=161618)](https://github.com/hidetxt/hidetxt/releases/latest)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-2563eb?style=flat-square)](LICENSE)
+[![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![Platforms](https://img.shields.io/badge/Linux-amd64_%7C_arm64-6b7280?style=flat-square&logo=linux&logoColor=white)](https://github.com/hidetxt/hidetxt/releases/latest)
+[![Security model](https://img.shields.io/badge/Security_model-documented-22c55e?style=flat-square)](https://hidetxt.com/docs/security-model/)
 
-This is the app that runs [hidetxt.com](https://hidetxt.com). The encryption code is [`internal/web/ui/assets/crypto.mjs`](internal/web/ui/assets/crypto.mjs), served unminified at `/assets/crypto.mjs`.
+**Send a password, an API key or any text as a link that works once.** The browser encrypts the note with AES-256-GCM under a key that lives only in the link's `#fragment`, so the server stores ciphertext it cannot read and deletes it after the last allowed view or at expiry.
+
+Use it at [hidetxt.com](https://hidetxt.com), or run your own in one command. This repository is exactly the app that runs hidetxt.com; the encryption code is [`crypto.mjs`](internal/web/ui/assets/crypto.mjs), served unminified at `/assets/crypto.mjs`, so anyone can compare what their browser runs with this file.
+
+## Quick start
+
+On a Linux server with systemd and DNS for your domain pointing at it:
+
+```sh
+curl -fsSL https://github.com/hidetxt/hidetxt/releases/latest/download/install.sh | sudo sh -s -- --domain notes.example.com
+```
+
+Open `https://notes.example.com` once HideTXT has its certificate. Details, updates and running behind your own proxy: [Install](#install).
+
+## Why HideTXT
+
+- **The server can't read your notes.** The key is created in the browser and travels only in the link's `#fragment`, which browsers never send to a server.
+- **Read once, then gone.** The ciphertext is deleted after the last allowed view, at expiry, or when you destroy it from the private status link.
+- **Nothing to run beside it.** One binary with SQLite inside, no database server, no Redis, no accounts, no analytics.
+
+## At a glance
+
+| | |
+|---|---|
+| Encryption | AES-256-GCM in the browser; the key exists only in the link's `#fragment`, which browsers never send |
+| Passphrase | optional, PBKDF2-SHA256 with 600,000 iterations; five wrong tries destroy the note |
+| Server | one Go binary of about 14 MB with SQLite inside; two direct dependencies |
+| HTTPS | Let's Encrypt built in with `--domain`, or any reverse proxy |
+| Memory | about 12 MB idle, under 30 MB at 250 notes per second on a 1 vCPU VPS |
+| Front end | plain HTML and JavaScript: no framework, no tracking, no third-party scripts |
+| Install | one command on Linux with systemd, amd64 or arm64; Docker image optional |
+| License | AGPL-3.0 |
+
+## Features
+
+- **Burn after reading.** Expiry from 5 minutes to 30 days, 1 to 100 views; the ciphertext is deleted at the last one.
+- **Private status link.** See whether the note was opened, optionally when, and destroy it before anyone reads it.
+- **Safe from link previews.** Reading takes a click on Reveal, so chat apps that fetch links for a preview never burn a note.
+- **Passphrase and QR code.** Send the passphrase over another channel, or hand the link over as a QR code drawn in the page.
+- **`.txt` files.** Load a text file and the recipient downloads it with its name.
+- **Counts without tracking.** Daily totals of notes created and how they ended, with no note ids; `hidetxt stats` prints them.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant S as Sender's browser
+    participant H as HideTXT server
+    participant R as Recipient's browser
+    S->>S: random key, AES-256-GCM
+    S->>H: ciphertext only
+    H-->>S: note id and a private status link
+    S-)R: link your.domain/n/ID#35;KEY, over any channel
+    R->>H: ID and a read token, after a click on Reveal
+    H-->>R: ciphertext, then deletes it
+    R->>R: decrypt with KEY from the fragment
+```
+
+A passphrase, if the sender sets one, is mixed into the key with PBKDF2 (600,000 rounds), and the server allows five wrong tries before it destroys the note. The full model is on [hidetxt.com/docs/security-model](https://hidetxt.com/docs/security-model/).
+
+## How it compares
+
+| | Encryption | What you run |
+|---|---|---|
+| **HideTXT** | in the browser (AES-256-GCM), key in the URL fragment | one Go binary with SQLite |
+| PrivateBin | in the browser (AES-256-GCM), key in the URL fragment | PHP with nginx and PHP-FPM |
+| Yopass | in the browser (OpenPGP), key in the URL fragment | Go and Rust servers plus Memcached or Redis |
+| OneTimeSecret | on the server, with a server-side key | Ruby and Redis |
+
+Longer comparisons, with sources: [hidetxt.com/self-hosted](https://hidetxt.com/self-hosted/).
 
 ## Install
 
@@ -30,9 +106,10 @@ Every flag can also be set as an environment variable `HIDETXT_<NAME>` in `/etc/
 | `--storage-cap-mb` | `2048` | total size of stored notes; new notes are refused above it |
 | `--trusted-proxies` | | CIDRs of proxies whose client-address header is believed |
 | `--client-ip-header` | `X-Real-IP` | that header |
-| `--frame-ancestors` | | an origin allowed to embed the note form, e.g. `https://example.com` |
+| `--frame-ancestors` | | an origin allowed to embed the note form, e.g. `https://example.com`, or `self` when a site on the same host embeds it from `/new` |
 | `--home` | `/` | where the logo links to |
 | `--header-links`, `--footer-links` | footer: the source code | `Label=URL;Label=URL` |
+| `--site-chrome` | off | the hidetxt.com header, menu and footer instead of the short ones; for the hosted service, its links point at hidetxt.com pages |
 
 ## Behind a proxy
 
@@ -59,6 +136,7 @@ Put a TLS proxy in front as above, with `-e HIDETXT_TRUSTED_PROXIES=<the proxy's
 
 - Per note: the ciphertext, its IV, a SHA-256 hash of the read token from the link, a hash of the status-link token, view counts, creation and expiry time, and, if a passphrase was set, its salt and a hash of the derived check value. The key and the text never reach the server.
 - After the last view, a destroy from the status link, or five wrong passphrases, the ciphertext is deleted at once. The rest of the row stays until the note's original expiry (at most 30 days), so the status link can say what happened; then it is deleted too. Read times are kept only if the sender asked for read receipts.
+- Daily totals with no note id: notes created, counted on the day of creation, and how notes ended (read, destroyed, locked by wrong passphrases, expired with views left) plus views taken, counted on the day the expired record is deleted, never at the time of reading. Totals are kept for 400 days. `sudo -u hidetxt hidetxt stats` prints the last 30 days (`--days N` for more, `--data DIR` if you changed `HIDETXT_DATA`); in Docker, `docker exec <container> /hidetxt stats`.
 - No request logs. The app logs its start and errors that carry no request data: certificate, database and internal errors.
 - SQLite runs with `secure_delete`, so freed pages in the database file are overwritten, and the write-ahead log is truncated after each deletion; truncating frees its blocks without overwriting them. Copies outside the database file are out of its reach: filesystem snapshots, backups, and copy-on-write filesystems (btrfs, ZFS) can keep old blocks. Leave `/var/lib/hidetxt` out of backups and snapshots.
 

@@ -25,9 +25,15 @@ const (
 	KDFMax    = 10_000_000
 )
 
-var (
-	ViewOptions   = []int{1, 2, 3, 5, 10}
-	ExpiryOptions = []int{300, 3600, 86400, 604800, 2592000}
+// CountsKeptDays is how long the daily totals stay; the sweep deletes older days.
+const CountsKeptDays = 400
+
+// Limits a sender can pick, presets or Custom.
+const (
+	ViewsMin  = 1
+	ViewsMax  = 100
+	ExpiryMin = 300
+	ExpiryMax = 2592000
 )
 
 var (
@@ -97,6 +103,24 @@ func Open(dir string, capBytes int64) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
+// OpenExisting opens the server's database read-only, without creating or migrating anything.
+func OpenExisting(dir string) (*Store, error) {
+	path := filepath.Join(dir, "hidetxt.db")
+	if _, err := os.Stat(path); err != nil {
+		return nil, err
+	}
+	q := url.Values{}
+	for _, p := range []string{"busy_timeout(5000)", "query_only(1)"} {
+		q.Add("_pragma", p)
+	}
+	db, err := sql.Open("sqlite", "file:"+path+"?"+q.Encode())
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	return &Store{db: db, Now: time.Now}, nil
+}
+
 var migrations = []string{
 	`CREATE TABLE notes (
 		id TEXT PRIMARY KEY,
@@ -122,6 +146,13 @@ var migrations = []string{
 		at INTEGER NOT NULL
 	);
 	CREATE INDEX reads_note ON reads(note_id);`,
+	// totals per UTC day and event with no id; outcomes are counted when the expired record is deleted
+	`CREATE TABLE counts (
+		day TEXT NOT NULL,
+		event TEXT NOT NULL,
+		n INTEGER NOT NULL,
+		PRIMARY KEY (day, event)
+	) WITHOUT ROWID;`,
 }
 
 func (s *Store) migrate() error {
@@ -196,15 +227,6 @@ func same(stored, given []byte) bool {
 	return subtle.ConstantTimeCompare(stored, given) == 1
 }
 
-func contains(xs []int, v int) bool {
-	for _, x := range xs {
-		if x == v {
-			return true
-		}
-	}
-	return false
-}
-
 type CreateInput struct {
 	CT, IV, Read     []byte
 	Salt, Auth       []byte // both set for a passphrase note, both nil otherwise
@@ -228,9 +250,9 @@ func (in *CreateInput) validate() error {
 		return Invalid{"iv"}
 	case len(in.Read) != 32:
 		return Invalid{"read"}
-	case !contains(ViewOptions, in.Views):
+	case in.Views < ViewsMin || in.Views > ViewsMax:
 		return Invalid{"views"}
-	case !contains(ExpiryOptions, in.ExpiresIn):
+	case in.ExpiresIn < ExpiryMin || in.ExpiresIn > ExpiryMax:
 		return Invalid{"expiry"}
 	}
 	if in.Salt != nil || in.Auth != nil || in.KDF != 0 {
@@ -266,10 +288,15 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (*Created, error) {
 	}
 	s.live += size
 	s.mu.Unlock()
-	_, err := s.db.ExecContext(ctx, `INSERT INTO notes (id, ct, iv, salt, kdf, auth_hash, read_hash, manage_hash,
-		views, views_left, created_at, expires_at, receipt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		c.ID, in.CT, in.IV, salt, kdf, authHash, hash(in.Read), hash([]byte(c.Manage)),
-		in.Views, in.Views, ms(now), ms(c.ExpiresAt), in.Receipt)
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO notes (id, ct, iv, salt, kdf, auth_hash, read_hash, manage_hash,
+			views, views_left, created_at, expires_at, receipt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			c.ID, in.CT, in.IV, salt, kdf, authHash, hash(in.Read), hash([]byte(c.Manage)),
+			in.Views, in.Views, ms(now), ms(c.ExpiresAt), in.Receipt); err != nil {
+			return err
+		}
+		return count(ctx, tx, "created", now, 1)
+	})
 	if err != nil {
 		// the driver can report a cancelled context for a row it already committed: ask the table, not the error
 		if ctx.Err() != nil && s.stored(c.ID) {
@@ -547,10 +574,31 @@ func (s *Store) Destroy(ctx context.Context, id, token string) error {
 
 // Sweep removes every note past its expiry.
 func (s *Store) Sweep(ctx context.Context) (int64, error) {
-	cut := ms(s.Now())
+	now := s.Now()
+	cut := ms(now)
 	var n, freed int64
 	err := s.tx(ctx, func(tx *sql.Tx) error {
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(length(ct)), 0) FROM notes WHERE expires_at <= ?`, cut).Scan(&freed); err != nil {
+			return err
+		}
+		// outcomes are counted when the expired record is deleted, never at the moment a note is read
+		var read, destroyed, locked, expired, views int64
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FILTER (WHERE gone_reason = 'read'), COUNT(*) FILTER (WHERE gone_reason = 'destroyed'),
+			COUNT(*) FILTER (WHERE gone_reason = 'locked'), COUNT(*) FILTER (WHERE gone_reason IS NULL), COALESCE(SUM(views - views_left), 0)
+			FROM notes WHERE expires_at <= ?`, cut).Scan(&read, &destroyed, &locked, &expired, &views); err != nil {
+			return err
+		}
+		for _, c := range []struct {
+			event string
+			n     int64
+		}{{"read", read}, {"destroyed", destroyed}, {"locked", locked}, {"expired", expired}, {"views", views}} {
+			if c.n > 0 {
+				if err := count(ctx, tx, c.event, now, c.n); err != nil {
+					return err
+				}
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM counts WHERE day < ?`, now.UTC().AddDate(0, 0, -CountsKeptDays).Format(time.DateOnly)); err != nil {
 			return err
 		}
 		res, err := tx.ExecContext(ctx, `DELETE FROM notes WHERE expires_at <= ?`, cut)
@@ -575,4 +623,53 @@ func (s *Store) isDirty() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.dirty
+}
+
+func count(ctx context.Context, tx *sql.Tx, event string, now time.Time, n int64) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO counts (day, event, n) VALUES (?, ?, ?)
+		ON CONFLICT (day, event) DO UPDATE SET n = n + excluded.n`, now.UTC().Format(time.DateOnly), event, n)
+	return err
+}
+
+// DayCount is one UTC day: Created on the day of creation, outcomes and views on the day the expired record is deleted.
+type DayCount struct {
+	Day                                              string
+	Created, Read, Destroyed, Locked, Expired, Views int64
+}
+
+// Counts returns the last days of totals, oldest first, skipping days with no events.
+func (s *Store) Counts(ctx context.Context, days int) ([]DayCount, error) {
+	from := s.Now().UTC().AddDate(0, 0, 1-days).Format(time.DateOnly)
+	rows, err := s.db.QueryContext(ctx, `SELECT day, event, n FROM counts WHERE day >= ? ORDER BY day`, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DayCount
+	for rows.Next() {
+		var day, event string
+		var n int64
+		if err := rows.Scan(&day, &event, &n); err != nil {
+			return nil, err
+		}
+		if len(out) == 0 || out[len(out)-1].Day != day {
+			out = append(out, DayCount{Day: day})
+		}
+		d := &out[len(out)-1]
+		switch event {
+		case "created":
+			d.Created = n
+		case "read":
+			d.Read = n
+		case "destroyed":
+			d.Destroyed = n
+		case "locked":
+			d.Locked = n
+		case "expired":
+			d.Expired = n
+		case "views":
+			d.Views = n
+		}
+	}
+	return out, rows.Err()
 }

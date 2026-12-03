@@ -17,7 +17,8 @@ type App struct {
 	Uploads *Slots
 	Log     *log.Logger
 	Version string
-	// FrameAncestors may embed the composer page, e.g. "https://hidetxt.com"; empty forbids framing
+	// FrameAncestors may embed the composer page: an origin such as "https://example.com", or "self"
+	// when the site and the app share one host; empty forbids framing
 	FrameAncestors string
 	Pages          http.Handler // composer, note and status pages plus assets; nil serves none
 	TLS            bool         // the binary terminates TLS itself, so HSTS is ours to send
@@ -88,8 +89,11 @@ func (a *App) headers(next http.Handler) http.Handler {
 		h := w.Header()
 		ancestors := "'none'"
 		// only the composer may sit in a frame, and only on the configured site
-		if r.URL.Path == "/" && a.FrameAncestors != "" {
+		if (r.URL.Path == "/" || r.URL.Path == "/new") && a.FrameAncestors != "" {
 			ancestors = a.FrameAncestors
+			if ancestors == "self" {
+				ancestors = "'self'"
+			}
 		} else {
 			h.Set("X-Frame-Options", "DENY")
 		}
