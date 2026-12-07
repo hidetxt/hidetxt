@@ -75,7 +75,7 @@ A passphrase, if the sender sets one, is mixed into the key with PBKDF2 (600,000
 |---|---|---|
 | **HideTXT** | in the browser (AES-256-GCM), key in the URL fragment | one Go binary with SQLite |
 | PrivateBin | in the browser (AES-256-GCM), key in the URL fragment | PHP with nginx and PHP-FPM |
-| Yopass | in the browser (OpenPGP), key in the URL fragment | Go and Rust servers plus Memcached or Redis |
+| Yopass | in the browser (OpenPGP), key in the URL fragment | a Rust server plus Memcached or Redis |
 | OneTimeSecret | on the server, with a server-side key | Ruby and Redis |
 
 Longer comparisons, with sources: [hidetxt.com/self-hosted](https://hidetxt.com/self-hosted/).

@@ -114,12 +114,10 @@ async function reveal() {
     // the label names the type the file is saved as (.md stays .md)
     $("download").querySelector("span").textContent = `Download .${txtName(plain.n).split(".").pop()}`;
     const left = res.data.viewsLeft;
-    // the last view gets the warning look: after this page the text is gone
-    $("left").classList.toggle("notice--warn", left === 0);
     $("left").textContent =
       left > 0
         ? `This note can be opened ${left} more ${left === 1 ? "time" : "times"}.`
-        : "This note has been deleted from the server. Copy what you need now - after you leave this page it is gone for good.";
+        : "Deleted from our server. Copy it before you leave this page.";
     only("plain");
   } finally {
     busy(btn, false);
