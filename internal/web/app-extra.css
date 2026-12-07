@@ -1166,6 +1166,10 @@
   line-height: 1.45;
   color: #8b8b8e;
 }
+/* .note-card p would otherwise win and paint it darker than the mockup */
+.note-card .n-line {
+  color: #8b8b8e;
+}
 .n-line svg {
   width: 15px;
   height: 15px;
