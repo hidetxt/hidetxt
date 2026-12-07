@@ -57,6 +57,7 @@ var icons = map[string]string{
 	"check":  `<path d="M5 12.5l4.5 4.5L19 7.5"/>`,
 	"send":   `<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>`,
 	"plus":   `<path d="M12 5v14M5 12h14"/>`,
+	"info":   `<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>`,
 	"drop":   `<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/>`,
 	"logo":   `<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M9 15.5h6"/>`,
 }

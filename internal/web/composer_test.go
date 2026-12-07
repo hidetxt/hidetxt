@@ -41,7 +41,7 @@ func TestComposerInline(t *testing.T) {
 			t.Errorf("inline composer has %q", bad)
 		}
 	}
-	for _, want := range []string{`class="cform inline"`, `id="compose"`, "data-form", "data-link", "data-sticky"} {
+	for _, want := range []string{`class="cform inline"`, `id="compose"`, "data-form", "data-link", "data-go"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("inline composer misses %q", want)
 		}

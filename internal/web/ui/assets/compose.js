@@ -30,7 +30,7 @@ const viewsText = (n) => (n === 1 ? "Once" : `${n} times`);
 
 const invalid = (el, on) => (on ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid"));
 
-// errors: the text area's bar and the one above the sticky button on phones; the field gets a red border
+// errors: the text area's bar; the field gets a red border
 function fail(msg, field) {
   for (const err of all("[data-err]")) {
     err.textContent = msg;
@@ -38,6 +38,8 @@ function fail(msg, field) {
   }
   invalid(text, !!msg && field === text);
   if (msg && field) field.focus();
+  // a server error has no field to focus, and on phones the bar sits far above the button
+  else if (msg) $("err").scrollIntoView({ block: "nearest" });
 }
 
 function count() {
@@ -539,58 +541,6 @@ $("again").addEventListener("click", () => {
   show(form, true);
   text.focus();
 });
-
-// ---- phones: the button sticks to the bottom of the screen, also when the form sits in the site's frame
-
-const sticky = $("sticky");
-const phone = matchMedia("(max-width: 860px)");
-// inline on a site page (the home page): the bar leaves the screen with the end of the form, not with the page
-const inline = form.closest(".cform.inline")?.querySelector(".fx-wrap");
-// on /new it stops at the end of main, whose bottom padding is its room, so it never floats over the footer
-const anchor = inline || form.closest("main");
-function placeSticky() {
-  const frame = window.frameElement;
-  if ((!frame && !anchor) || !phone.matches) return sticky.style.removeProperty("bottom");
-  if (!frame) {
-    const vv = window.visualViewport;
-    const seen = vv ? vv.offsetTop + vv.height : window.innerHeight;
-    sticky.style.bottom = `${Math.max(0, seen - anchor.getBoundingClientRect().bottom)}px`;
-    return;
-  }
-  // same origin: the frame is as tall as the form, so lift the bar to the bottom of the visible page
-  const vv = window.parent.visualViewport;
-  const seen = vv ? vv.offsetTop + vv.height : window.parent.innerHeight;
-  const below = frame.getBoundingClientRect().bottom - seen;
-  const most = frame.clientHeight - sticky.offsetHeight;
-  sticky.style.bottom = `${Math.max(0, Math.min(below, most))}px`;
-}
-try {
-  const host = window.frameElement ? window.parent : anchor ? window : null;
-  if (host) {
-    for (const ev of ["scroll", "resize"]) host.addEventListener(ev, placeSticky, { passive: true });
-    host.visualViewport?.addEventListener("resize", placeSticky);
-  }
-} catch {
-  // a frame from another origin: the bar stays at the end of the form
-}
-new ResizeObserver(placeSticky).observe(document.body);
-// the site sets the frame's height after the form reports it
-addEventListener("resize", placeSticky);
-// with the keyboard open the bar would cover the field being typed in
-if (touch) {
-  form.addEventListener("focusin", (e) => {
-    if (e.target.matches("textarea, input:not([type=file])")) sticky.classList.add("is-off");
-  });
-  // it comes back a moment later, so a tap that closed the keyboard can't land on it
-  let back;
-  form.addEventListener("focusout", () => {
-    clearTimeout(back);
-    back = setTimeout(() => {
-      if (!form.contains(document.activeElement) || !document.activeElement.matches("textarea, input:not([type=file])"))
-        sticky.classList.remove("is-off");
-    }, 400);
-  });
-}
 
 // inside the site's frame: tell only that origin how tall the composer is, so it never scrolls inside
 const parent = document.body.dataset.parent === "self" ? location.origin : document.body.dataset.parent;
