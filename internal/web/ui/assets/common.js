@@ -1,4 +1,4 @@
-// Shared by the three pages: JSON calls, copy with a fallback, the "Copied" label.
+// Shared by the three pages: JSON calls, copy with a fallback and its chime, the "Copied" label.
 export async function postJson(url, body) {
   const res = await fetch(url, {
     method: "POST",
@@ -33,6 +33,30 @@ export async function copyText(text) {
   return ok;
 }
 
+let audio;
+// a short soft two-note chime, no audio file
+export function ding() {
+  try {
+    audio ??= new AudioContext();
+    const now = audio.currentTime;
+    [880, 1320].forEach((hz, i) => {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      const t = now + i * 0.07;
+      o.type = "sine";
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g).connect(audio.destination);
+      o.start(t);
+      o.stop(t + 0.2);
+    });
+  } catch {
+    // no audio in this browser
+  }
+}
+
 // select the visible text so a manual copy is one keystroke away
 function selectAll(el) {
   if (el.select) {
@@ -49,6 +73,7 @@ function selectAll(el) {
 const timers = new WeakMap();
 export async function copyButton(btn, text, target) {
   const ok = await copyText(text);
+  if (ok) ding();
   if (!ok && target) selectAll(target);
   const span = btn.querySelector("span");
   if (!span.dataset.label) span.dataset.label = span.textContent;

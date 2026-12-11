@@ -1,6 +1,6 @@
 import { seal } from "./crypto.mjs";
 import qrcode from "./qrcode.mjs";
-import { $, busy, copyText, fmtDate, isBusy, postJson, show } from "./common.js";
+import { $, busy, copyText, ding, fmtDate, isBusy, postJson, show } from "./common.js";
 
 const MAX = 100_000;
 // control characters escape to six bytes each in JSON, so a text within MAX can still seal too large
@@ -416,30 +416,6 @@ function clearForm() {
 }
 
 // ---- second step
-
-let audio;
-// a short soft two-note chime, no audio file
-function ding() {
-  try {
-    audio ??= new AudioContext();
-    const now = audio.currentTime;
-    [880, 1320].forEach((hz, i) => {
-      const o = audio.createOscillator();
-      const g = audio.createGain();
-      const t = now + i * 0.07;
-      o.type = "sine";
-      o.frequency.value = hz;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-      o.connect(g).connect(audio.destination);
-      o.start(t);
-      o.stop(t + 0.2);
-    });
-  } catch {
-    // no audio in this browser
-  }
-}
 
 function selectText(el) {
   if (el.select) return el.select();

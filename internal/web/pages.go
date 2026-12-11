@@ -123,9 +123,9 @@ func Pages(site Site) (http.Handler, error) {
 	mux.Handle("GET /{$}", compose)
 	// where the composer lives when a site owns "/" on the same host
 	mux.Handle("GET /new", compose)
-	mux.Handle("GET /n/{id}", render("note", pageData{Title: "You've received a secret", Script: "note.js",
-		Description: "An encrypted note you can read once. Nothing is shown or deleted until you open it and press Reveal."}))
-	mux.Handle("GET /s/{id}", render("status", pageData{Title: "Was your secret read?", Script: "status.js",
+	mux.Handle("GET /n/{id}", render("note", pageData{Title: "You've received a secret note", Script: "note.js",
+		Description: "An encrypted note you can read once. Nothing is shown or deleted until you open it and press “Read and destroy note”."}))
+	mux.Handle("GET /s/{id}", render("status", pageData{Title: "Was your secret note read?", Script: "status.js",
 		Description: "Private status of a one-time note."}))
 	// the file names carry no version, so browsers revalidate each time and get a 304 until a deploy changes the file
 	etags := map[string]string{}

@@ -1008,6 +1008,15 @@
 .cform .sw[aria-checked="true"] .sw__knob {
   transform: translateX(18px);
 }
+/* the row itself shows no hover in the form, so the track answers the pointer; a tap leaves no hover colour */
+@media (hover: hover) {
+  .cform .sw:hover .sw__track {
+    background: rgb(190, 191, 196);
+  }
+  .cform .sw[aria-checked="true"]:hover .sw__track {
+    background: var(--accent-hover);
+  }
+}
 .cform .ticket__acts .btn[aria-expanded="true"] {
   background: var(--tint);
   border-color: var(--color-graphite);
@@ -1175,4 +1184,30 @@
   height: 15px;
   flex: none;
   margin-top: 1px;
+}
+
+/* note and status screens: secondary buttons and the confirm block as on the home page (Share, QR code) */
+.note-card .btn--outline {
+  border: 1px solid var(--hairline);
+  background: rgb(255, 255, 255);
+  color: var(--color-graphite);
+}
+.note-card .btn--outline svg {
+  color: var(--color-soft-charcoal);
+}
+@media (hover: hover) {
+  .note-card .btn--outline:hover:not(:disabled, [aria-busy="true"]) {
+    background: var(--tint);
+    border-color: var(--color-soft-charcoal);
+  }
+}
+.note-card [data-confirm] {
+  margin: 16px 0 0;
+  padding: 16px;
+}
+.note-card [data-confirm] p {
+  margin: 0;
+}
+.note-card [data-confirm] .composer__tools {
+  margin: 12px 0 0;
 }

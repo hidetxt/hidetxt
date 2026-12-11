@@ -1492,6 +1492,10 @@ label.field > span {
 
 /* ---------- Dark band (Studio Black) ---------- */
 /* on the dark band a darker red would lose contrast, so the hover goes lighter */
+/* the site red is 3.8:1 on the band, so links there use a lighter red (7.0:1) */
+.band a:where(:not([class])) {
+  color: #ff6b7d;
+}
 .band a:where(:not([class])):hover {
   color: #ff7a8a;
 }
@@ -1676,7 +1680,7 @@ label.field > span {
   --code-bg: var(--color-studio-black);
 }
 .prose .code {
-  margin: 0 0 22px;
+  margin: 24px 0;
 }
 .code > pre {
   margin: 0;
@@ -1764,7 +1768,7 @@ label.field > span {
   border-radius: var(--radius-cards);
   box-shadow: var(--shadow-lg);
   padding: 18px 20px;
-  margin: 0 0 22px;
+  margin: 32px 0;
   font-size: 16px;
   line-height: 1.6;
 }
@@ -1815,51 +1819,10 @@ label.field > span {
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 48px;
 }
-.docnav {
-  position: sticky;
-  top: 92px;
-  align-self: start;
-  font-size: 15px;
-}
-.docnav h2 {
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  color: var(--color-soft-charcoal);
-  margin: 0 0 8px;
-  /* in line with the link text, which sits inside its hover pill */
-  padding-left: 10px;
-  font-weight: 550;
-}
-.docnav ul {
-  list-style: none;
-  margin: 0 0 20px;
-  padding: 0;
-}
-.docnav a {
-  display: block;
-  padding: 5px 10px;
-  border-radius: 10px;
-  color: var(--color-graphite);
-  text-decoration: none;
-  transition: background-color 0.15s;
-}
-.docnav a:hover {
-  background: var(--tint);
-}
-.docnav a[aria-current] {
-  background: var(--tint);
-  font-weight: 600;
-}
 @media (max-width: 860px) {
   .layout-docs {
     grid-template-columns: 1fr;
     gap: 16px;
-  }
-  .docnav {
-    position: static;
-    border-top: 1px solid var(--hairline);
-    padding-top: 24px;
   }
 }
 
@@ -1875,6 +1838,8 @@ label.field > span {
   border-collapse: collapse;
   font-size: 15px;
   line-height: 1.45;
+  /* the article colour, also where the table sits outside an article */
+  color: #2b2b2e;
   min-width: 560px;
 }
 .cmp caption {
@@ -1920,7 +1885,8 @@ label.field > span {
   color: var(--color-electric-capture-blue);
 }
 .no {
-  color: #a3a3a6;
+  /* the dash means "no": 3.4:1 on white, readable as a mark (was 2.5:1) */
+  color: #8b8b8e;
 }
 /* phones: each row becomes a card, every value under the name of its column (see cmpTables) */
 @media (max-width: 640px) {
@@ -2114,9 +2080,9 @@ label.field > span {
   width: 19px;
   height: 19px;
 }
+/* on phones the icon stays left of the text, at its first line */
 @media (max-width: 700px) {
   .verify-strip {
-    flex-direction: column;
     align-items: flex-start;
   }
 }
@@ -2467,7 +2433,7 @@ label.field > span {
 }
 .flow {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) 72px minmax(0, 3fr);
+  grid-template-columns: minmax(150px, 1fr) 104px minmax(0, 3fr);
   align-items: center;
 }
 .flow__group {
@@ -2484,7 +2450,7 @@ label.field > span {
   top: 8px;
   left: 14px;
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2506,6 +2472,11 @@ label.field > span {
   font-size: 15px;
   color: var(--color-graphite);
 }
+/* code in a node keeps the node's size; 0.84em of 13px was the smallest text on the site; paths break only at slashes */
+.flow__node code {
+  font-size: 13px;
+  overflow-wrap: normal;
+}
 .flow__link {
   position: relative;
   height: 100%;
@@ -2524,7 +2495,7 @@ label.field > span {
   position: relative;
   padding: 2px 4px;
   background: var(--color-paper-white);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.3;
   text-align: center;
   color: var(--color-electric-capture-blue);
@@ -2694,12 +2665,6 @@ label.field > span {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-/* the links to other docs follow the article, as on phones */
-.page-col .docnav {
-  position: static;
-  border-top: 1px solid var(--hairline);
-  padding-top: 24px;
-}
 .page-col .h2 {
   font-size: 30px;
   letter-spacing: -0.5px;
@@ -2717,6 +2682,41 @@ label.field > span {
   flex-direction: column;
   align-items: flex-start;
   gap: 24px;
+}
+/* one spacing scale on inner pages: every section gap is 96px (80px on phones), the hero to the content 48px */
+.page-col .sec,
+.page-col .sec--tight {
+  padding: 48px 0;
+}
+.page-col .hero--page {
+  padding-bottom: 0;
+}
+.page-col .split {
+  padding: 0;
+}
+.sec .prose > :last-child > li:last-child {
+  margin-bottom: 0;
+}
+/* blocks inside a split column add no margin at its edges, so the section padding stays the gap */
+.page-col .split > div > :first-child {
+  margin-top: 0;
+}
+.page-col .split > div > :last-child {
+  margin-bottom: 0;
+}
+.page-col .cform.inline .fx-wrap {
+  margin-bottom: 0;
+}
+/* a source line under a table or a list reads the same on every page, home included */
+.sec p.meta {
+  color: var(--color-soft-charcoal);
+  margin-top: 24px;
+}
+@media (max-width: 560px) {
+  .page-col .sec,
+  .page-col .sec--tight {
+    padding: 40px 0;
+  }
 }
 @media (max-width: 640px) {
   .page-col .band {
@@ -2779,14 +2779,14 @@ label.field > span {
   color: #fff;
   border: 0;
   box-shadow: none;
-  padding: 3px 8px 3px 7px;
-  font-size: 11px;
-  gap: 4px;
+  padding: 4px 9px 4px 8px;
+  font-size: 12px;
+  gap: 5px;
   line-height: 1.2;
 }
 .hero-chips .chip svg {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   color: #fff;
 }
 .verify-strip {
@@ -2813,6 +2813,10 @@ label.field > span {
 }
 .band--os .btn-row {
   margin-top: 18px;
+}
+/* the icon stays with the first word of the name when a narrow column wraps it */
+.cmp-nm {
+  white-space: nowrap;
 }
 .cmp-fav {
   display: inline-block;
@@ -3913,6 +3917,15 @@ label.field > span {
 .cform .sw[aria-checked="true"] .sw__knob {
   transform: translateX(18px);
 }
+/* the row itself shows no hover in the form, so the track answers the pointer; a tap leaves no hover colour */
+@media (hover: hover) {
+  .cform .sw:hover .sw__track {
+    background: rgb(190, 191, 196);
+  }
+  .cform .sw[aria-checked="true"]:hover .sw__track {
+    background: var(--accent-hover);
+  }
+}
 .cform .ticket__acts .btn[aria-expanded="true"] {
   background: var(--tint);
   border-color: var(--color-graphite);
@@ -4080,4 +4093,30 @@ label.field > span {
   height: 15px;
   flex: none;
   margin-top: 1px;
+}
+
+/* note and status screens: secondary buttons and the confirm block as on the home page (Share, QR code) */
+.note-card .btn--outline {
+  border: 1px solid var(--hairline);
+  background: rgb(255, 255, 255);
+  color: var(--color-graphite);
+}
+.note-card .btn--outline svg {
+  color: var(--color-soft-charcoal);
+}
+@media (hover: hover) {
+  .note-card .btn--outline:hover:not(:disabled, [aria-busy="true"]) {
+    background: var(--tint);
+    border-color: var(--color-soft-charcoal);
+  }
+}
+.note-card [data-confirm] {
+  margin: 16px 0 0;
+  padding: 16px;
+}
+.note-card [data-confirm] p {
+  margin: 0;
+}
+.note-card [data-confirm] .composer__tools {
+  margin: 12px 0 0;
 }
