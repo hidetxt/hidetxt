@@ -51,7 +51,7 @@ async function load() {
   } else {
     intro.textContent = `This note can be opened ${meta.viewsLeft} more times, then it self-destructs. It expires on ${date}.`;
   }
-  $("reveal-label").textContent = meta.viewsLeft === 1 ? "Reveal and destroy note" : "Reveal note";
+  $("reveal-label").textContent = meta.viewsLeft === 1 ? "Read and destroy note" : "Read note";
   show($("pass-field"), meta.hasPassword);
   only("ready");
 }

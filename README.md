@@ -46,7 +46,7 @@ Open `https://notes.example.com` once HideTXT has its certificate. Details, upda
 
 - **Burn after reading.** Expiry from 5 minutes to 30 days, 1 to 100 views; the ciphertext is deleted at the last one.
 - **Private status link.** See whether the note was opened, optionally when, and destroy it before anyone reads it.
-- **Safe from link previews.** Reading takes a click on Reveal, so chat apps that fetch links for a preview never burn a note.
+- **Safe from link previews.** Reading takes a click on “Read and destroy note”, so chat apps that fetch links for a preview never burn a note.
 - **Passphrase and QR code.** Send the passphrase over another channel, or hand the link over as a QR code drawn in the page.
 - **`.txt` files.** Load a text file and the recipient downloads it with its name.
 - **Counts without tracking.** Daily totals of notes created and how they ended, with no note ids; `hidetxt stats` prints them.
@@ -62,7 +62,7 @@ sequenceDiagram
     S->>H: ciphertext only
     H-->>S: note id and a private status link
     S-)R: link your.domain/n/ID#35;KEY, over any channel
-    R->>H: ID and a read token, after a click on Reveal
+    R->>H: ID and a read token, after a click on “Read and destroy note”
     H-->>R: ciphertext, then deletes it
     R->>R: decrypt with KEY from the fragment
 ```
