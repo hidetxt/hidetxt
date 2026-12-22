@@ -42,29 +42,41 @@ func (l *Limiter) TakeAll(keys []string, limits []int, window time.Duration) int
 
 // TakeAllN is TakeAll with a cost of n instead of one, so a rule can count bytes as well as requests.
 func (l *Limiter) TakeAllN(keys []string, limits []int, window time.Duration, n int) int {
+	windows := make([]time.Duration, len(keys))
+	for i := range windows {
+		windows[i] = window
+	}
+	wait, _, _ := l.takeEach(keys, limits, windows, n)
+	return wait
+}
+
+// takeEach is TakeAllN with a window per key. A refusal returns the wait until every blocking window has reset and
+// the longest blocking window; a charge returns the time it was made under the lock, which Refund needs.
+func (l *Limiter) takeEach(keys []string, limits []int, windows []time.Duration, n int) (int, time.Duration, time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
+	wait, longest := 0, time.Duration(0)
 	for i, k := range keys {
 		if b := l.buckets[k]; b != nil && now.Before(b.reset) && b.count+n > limits[i] {
-			s := int(b.reset.Sub(now).Seconds() + 0.999)
-			if s < 1 {
-				s = 1
-			}
-			return s
+			wait = max(wait, int(b.reset.Sub(now).Seconds()+0.999), 1)
+			longest = max(longest, windows[i])
 		}
+	}
+	if wait > 0 {
+		return wait, longest, now
 	}
 	if len(l.buckets) > l.max {
 		l.evict(now)
 	}
-	for _, k := range keys {
+	for i, k := range keys {
 		if b := l.buckets[k]; b != nil && now.Before(b.reset) {
 			b.count += n
 		} else {
-			l.buckets[k] = &bucket{n, now, now.Add(window)}
+			l.buckets[k] = &bucket{n, now, now.Add(windows[i])}
 		}
 	}
-	return 0
+	return 0, 0, now
 }
 
 // Refund takes back n from keys counted by TakeAllN at charged, for a request that ended up storing
@@ -212,6 +224,39 @@ func (a *App) limitedN(w http.ResponseWriter, r *http.Request, n int, rules ...r
 		}
 	}
 	return false
+}
+
+// limitedAll charges n against every rule at once or against none, so a refusal by one rule leaves the others as they
+// were. It answers a refusal itself; on a charge it returns the time to hand to refund.
+func (a *App) limitedAll(w http.ResponseWriter, r *http.Request, n int, rules ...rule) (time.Time, bool) {
+	var keys []string
+	var limits []int
+	var windows []time.Duration
+	for _, ru := range rules {
+		named, lim := a.ruleKeys(r, ru)
+		for i := range named {
+			keys, limits, windows = append(keys, named[i]), append(limits, lim[i]), append(windows, ru.window)
+		}
+	}
+	wait, longest, at := a.Limits.takeEach(keys, limits, windows, n)
+	if wait > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(wait))
+		code := "rate_limited_daily"
+		if longest > day {
+			code = "rate_limited_monthly"
+		}
+		writeErr(w, http.StatusTooManyRequests, code, nil)
+		return at, false
+	}
+	return at, true
+}
+
+// refund takes n back from every rule, for a request charged by limitedAll that stored nothing.
+func (a *App) refund(r *http.Request, n int, charged time.Time, rules ...rule) {
+	for _, ru := range rules {
+		named, _ := a.ruleKeys(r, ru)
+		a.Limits.Refund(named, n, charged)
+	}
 }
 
 // ruleKeys names the rule's counters for the client: its address or /64, and the /48 with four times the limit.

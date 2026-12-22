@@ -15,13 +15,19 @@ Use it at [hidetxt.com](https://hidetxt.com), or run your own in one command. Th
 
 ## Quick start
 
-On a Linux server with systemd and DNS for your domain pointing at it:
+On a Linux server with systemd, as root:
 
 ```sh
-curl -fsSL https://github.com/hidetxt/hidetxt/releases/latest/download/install.sh | sudo sh -s -- --domain notes.example.com
+curl -fsSL https://hidetxt.com/install.sh | sudo sh
 ```
 
-Open `https://notes.example.com` once HideTXT has its certificate. Details, updates and running behind your own proxy: [Install](#install).
+With your own domain, put it after `--domain`:
+
+```sh
+curl -fsSL https://hidetxt.com/install.sh | sudo sh -s -- --domain notes.example.com
+```
+
+The installer ends with the address to open, or with what went wrong and how to fix it. Details, updates and running behind your own proxy: [Install](#install).
 
 ## Why HideTXT
 
@@ -82,17 +88,19 @@ Longer comparisons, with sources: [hidetxt.com/self-hosted](https://hidetxt.com/
 
 ## Install
 
-On a Linux server with systemd (amd64 or arm64), with DNS for your domain pointing at it and ports 80 and 443 open:
+On a Linux server with systemd (amd64 or arm64) and ports 80 and 443 open:
 
 ```sh
-curl -fsSL https://github.com/hidetxt/hidetxt/releases/latest/download/install.sh | sudo sh -s -- --domain notes.example.com
+curl -fsSL https://hidetxt.com/install.sh | sudo sh -s -- --domain notes.example.com
 ```
 
-The installer downloads the release binary, checks it against the release checksums, creates the `hidetxt` user and `/var/lib/hidetxt`, and starts the `hidetxt` systemd service. HideTXT then requests a Let's Encrypt certificate right away and serves `https://notes.example.com` once it is issued. Certificate errors show up in `journalctl -u hidetxt`. It sends HSTS for that name only, not for its subdomains.
+The installer downloads the release binary, checks it against the release checksums and their signature by the HideTXT release key built into the installer, creates the `hidetxt` user and `/var/lib/hidetxt`, and starts the `hidetxt` systemd service. HideTXT gets a Let's Encrypt certificate on its own, and the installer waits for it, then prints the address to open. If something stops it, the installer says what and how to fix it: a port taken by another web server, a domain with no DNS record or pointing elsewhere, a closed firewall. These checks run for a new or changed domain only; `--skip-checks` installs anyway. HideTXT sends HSTS for that name only, not for its subdomains.
 
-Without `--domain` it listens on `127.0.0.1:8080` for a TLS proxy of your own (see [Behind a proxy](#behind-a-proxy)). Plain HTTP does not work outside localhost: browsers only allow the encryption API on HTTPS pages.
+Without `--domain`, a first install serves the server's public IP, `https://203.0.113.9`, with a six-day Let's Encrypt certificate it renews on its own. A server behind a router or cloud NAT has no public IP of its own: give `--domain` the domain or the public IP instead. `--local` listens on `127.0.0.1:8080` for a TLS proxy of your own (see [Behind a proxy](#behind-a-proxy)). Plain HTTP does not work outside localhost: browsers only allow the encryption API on HTTPS pages.
 
-To update, run the same command again; `--version v0.11.30` installs a given release. Settings and notes are kept.
+To update, run the same command again; `--version v0.15.6` installs a given release. Settings and notes are kept.
+
+To remove HideTXT, run it with `--uninstall`: the service and binary go, the notes and settings stay. Add `--purge` to delete the notes, the settings and the `hidetxt` user as well.
 
 ## Settings
 
@@ -100,7 +108,8 @@ Every flag can also be set as an environment variable `HIDETXT_<NAME>` in `/etc/
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--domain` | | serve HTTPS for this name on ports 443 and 80 with a Let's Encrypt certificate |
+| `--domain` | | serve HTTPS for this name, or for this public IP address, on ports 443 and 80 with a Let's Encrypt certificate (the installer takes IPv4 only) |
+| `--acme-directory` | Let's Encrypt | the ACME directory that issues the certificate |
 | `--listen` | `127.0.0.1:8080` | address to listen on without `--domain` |
 | `--data` | `/var/lib/hidetxt` | database and certificates; the installer lets the service write only here, so after changing it run the installer again |
 | `--storage-cap-mb` | `2048` | total size of stored notes; new notes are refused above it |

@@ -1111,12 +1111,13 @@ label.field > span {
 }
 
 /* ---------- Note reader / status ---------- */
-.is-note main {
-  min-height: calc(100vh - 160px);
-}
 .note-wrap {
   position: relative;
   padding: 56px 0 80px;
+}
+/* the card loads after the page: the footer starts below the screen so it doesn't jump */
+.note-wrap--full {
+  min-height: calc(100vh - 69px);
 }
 .note-wrap::before {
   content: "";
@@ -4119,4 +4120,72 @@ label.field > span {
 }
 .note-card [data-confirm] .composer__tools {
   margin: 12px 0 0;
+}
+/* self-hosted header: the buttons keep the right column when the operator adds no menu */
+.hdr--app .hdr__actions {
+  grid-column: 3;
+}
+/* three lines under the form on how it works, on the card's edges */
+.howto {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 24px;
+}
+@media (max-width: 860px) {
+  .howto {
+    grid-template-columns: 1fr;
+  }
+}
+.howto li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.howto p {
+  /* the first line sits on the icon's middle */
+  margin: 0;
+  padding-top: 7px;
+  color: var(--color-graphite);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.howto__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  background: var(--color-studio-black);
+  color: #fff;
+}
+.howto__icon svg {
+  width: 18px;
+  height: 18px;
+}
+/* no menu to repeat it in, so GitHub stays in the header at every width */
+@media (max-width: 380px) {
+  .hdr--app .gh-btn {
+    display: inline-flex;
+  }
+}
+/* an operator's own header links take a second row on phones, under the logo and the buttons */
+@media (max-width: 560px) {
+  .hdr--app .hdr__in:has(> nav.nav) {
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding-top: 14px;
+    padding-bottom: 10px;
+  }
+  .hdr--app .hdr__in > nav.nav {
+    order: 3;
+    flex-basis: 100%;
+    padding-top: 8px;
+  }
 }

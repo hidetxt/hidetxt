@@ -19,10 +19,14 @@
 <script type="module" src="/assets/{{.Script}}"></script>
 </head>
 <body{{if .Embed}} class="is-embed" data-parent="{{.Parent}}"{{end}}>
-{{if .Embed}}{{else if .SiteChrome}}{{template "site-header" .}}{{else}}<header class="hdr">
+{{if .Embed}}{{else if .SiteChrome}}{{template "site-header" .}}{{else}}<header class="hdr hdr--app">
   <div class="wrap hdr__in">
     <a class="logo" href="{{.Home}}" aria-label="{{.Name}} home"><span class="logo__mark">{{icon "logo"}}</span><span>Hide<b>TXT</b></span></a>
     {{if .HeaderLinks}}<nav class="nav" aria-label="Main">{{range .HeaderLinks}}<a href="{{.URL}}">{{.Label}}</a>{{end}}</nav>{{end}}
+    <div class="hdr__actions">
+      <a class="btn btn--outline btn--sm gh-btn" href="https://github.com/hidetxt/hidetxt" target="_blank" rel="noopener" aria-label="HideTXT on GitHub">{{icon "github"}}<span>GitHub</span></a>
+      <a class="btn btn--blue btn--sm" href="/new">New secret</a>
+    </div>
   </div>
 </header>{{end}}
 <main>
@@ -35,7 +39,7 @@
       <span class="verify-strip__icon">{{icon "code"}}</span>
       <p><b>Check what runs in your browser.</b> All encryption happens in <a href="/assets/crypto.mjs">crypto.mjs</a>, served as written.</p>
     </div>
-    <p class="ftr__app">{{range .FooterLinks}}<a href="{{.URL}}">{{.Label}}</a>{{end}}<span class="meta">{{.Name}} {{.Version}}</span></p>
+    <p class="ftr__app"><a href="https://hidetxt.com" target="_blank" rel="noopener">Powered by HideTXT</a>{{range .FooterLinks}}<a href="{{.URL}}" target="_blank" rel="noopener">{{.Label}}</a>{{end}}<span class="meta">Version {{.Version}}</span></p>
   </div>
 </footer>{{end}}
 </body>

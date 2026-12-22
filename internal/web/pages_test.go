@@ -38,6 +38,19 @@ func TestPages(t *testing.T) {
 			t.Errorf("%s: inline script, style or js link", path)
 		}
 	}
+	// only the empty form may sit in a shared cache; note and status pages, the API and unknown paths never
+	for path, want := range map[string]string{
+		"/":                         "public, max-age=0, s-maxage=86400",
+		"/new?embed=1":              "public, max-age=0, s-maxage=86400",
+		"/n/AAAAAAAAAAAAAAAAAAAAAA": "no-store",
+		"/s/AAAAAAAAAAAAAAAAAAAAAA": "no-store",
+		"/health":                   "no-store",
+		"/nope":                     "no-store",
+	} {
+		if got := e.do("GET", path, nil, "").Header().Get("Cache-Control"); got != want {
+			t.Errorf("%s: Cache-Control %q, want %q", path, got, want)
+		}
+	}
 	if strings.Contains(e.do("GET", "/?embed=1", nil, "").Body.String(), `class="hdr"`) {
 		t.Error("embed shows the header")
 	}
@@ -80,11 +93,21 @@ func TestSiteChrome(t *testing.T) {
 				t.Errorf("site chrome %v, %s: wrong header or footer", full, path)
 			}
 		}
+		// the short chrome of self-hosted installs: GitHub and a new-note button, the credit with the version, the three lines
+		short := e.do("GET", "/new", nil, "").Body.String()
+		for _, want := range []string{`aria-label="HideTXT on GitHub"`, `href="/new">New secret</a>`, `>Powered by HideTXT</a>`, `Version test`, `class="howto"`} {
+			if strings.Contains(short, want) == full {
+				t.Errorf("site chrome %v: /new has %s = %v", full, want, full)
+			}
+		}
+		if note := e.do("GET", "/n/AAAAAAAAAAAAAAAAAAAAAA", nil, "").Body.String(); strings.Contains(note, `class="howto"`) {
+			t.Errorf("site chrome %v: the note page shows the form's explainer", full)
+		}
 		if body := e.do("GET", "/new", nil, ""); strings.Count(body.Body.String(), "<h1") != 1 {
 			t.Errorf("site chrome %v: /new needs exactly one h1", full)
 		}
-		if body := e.do("GET", "/new?embed=1", nil, "").Body.String(); strings.Contains(body, "<header") || strings.Contains(body, "<footer") || strings.Contains(body, "<h1") {
-			t.Errorf("site chrome %v: embed shows a header or footer", full)
+		if body := e.do("GET", "/new?embed=1", nil, "").Body.String(); strings.Contains(body, "<header") || strings.Contains(body, "<footer") || strings.Contains(body, "<h1") || strings.Contains(body, "howto") {
+			t.Errorf("site chrome %v: embed shows a header, footer or explainer", full)
 		}
 	}
 }

@@ -71,6 +71,11 @@
     <div class="linkfield linkfield--muted"><input class="mono" readonly aria-label="Status link" data-status><button class="btn btn--outline btn--sm linkfield__copy" type="button" data-copy="status">{{icon "copy"}}<span>Copy</span></button></div>
   </div>
   <div class="ticket__again"><button class="btn btn--ghost btn--sm" type="button" data-again>{{icon "plus"}}<span>Create another secret</span></button></div>
-</div>
+</div>{{if not (or .Embed .Inline .SiteChrome)}}
+<ol class="howto" aria-label="How it works">
+  <li><span class="howto__icon">{{icon "lock"}}</span><p>Your note is locked in your browser before it leaves your device.</p></li>
+  <li><span class="howto__icon">{{icon "key"}}</span><p>The key is part of the link, so only the person who has the link can open the note.</p></li>
+  <li><span class="howto__icon">{{icon "flame"}}</span><p>After the last allowed view, or when the time runs out, the note is gone for good.</p></li>
+</ol>{{end}}
 </div>
 </section>{{end}}

@@ -1,11 +1,17 @@
 // Reading is a POST behind a click, so link-preview bots (GET only) can't burn notes.
 // The key comes from location.hash and never leaves this page.
-import { open, readToken, stretch } from "./crypto.mjs";
+import { kdfInRange, open, readToken, stretch } from "./crypto.mjs";
 import { $, busy, copyButton, fmtDate, isBusy, postJson, show, txtName } from "./common.js";
 
 const id = location.pathname.split("/")[2] || "";
 const cards = ["loading", "gone", "unavailable", "ready", "plain"];
-const only = (name) => cards.forEach((c) => show($(c), c === name));
+const baseTitle = document.title;
+const only = (name) => {
+  cards.forEach((c) => show($(c), c === name));
+  // the tab keeps the page's first title otherwise, which promises a note that is gone
+  const head = name === "gone" || name === "unavailable" ? $(name).querySelector("h1").textContent : "";
+  document.title = head ? baseTitle.replace("You've received a secret note", head) : baseTitle;
+};
 const err = $("err");
 let key = "";
 let read = "";
@@ -73,6 +79,9 @@ async function reveal() {
         return fail("Enter the passphrase the sender gave you.");
       }
       label.textContent = "Checking passphrase…";
+      if (!kdfInRange(meta.kdf)) {
+        return fail("This note's passphrase settings are outside the safe range, so it was not opened. Ask the sender to create it again.");
+      }
       ({ encPart, auth } = await stretch(pass, meta.salt, meta.kdf));
     }
     label.textContent = "Decrypting…";

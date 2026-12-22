@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mime"
 	"net/http"
 	"regexp"
 	"time"
@@ -15,9 +16,13 @@ import (
 
 const (
 	// 100 000 characters of text as UTF-8 JSON, encrypted and base64url-encoded, with headroom
-	maxCTChars  = 420_000
-	maxCreate   = maxCTChars + 8<<10
-	dailyBytes  = 10 << 20
+	maxCTChars = 420_000
+	maxCreate  = maxCTChars + 8<<10
+	dailyBytes = 4 << 20
+	// notes live up to 30 days, so the month budget decides how many addresses fill the cap: a note from late in one
+	// window outlives it, so one client holds at most twice this at once (2 GB needs about 170 addresses)
+	monthBytes  = 6 << 20
+	month       = 30 * day
 	maxSmall    = 4 << 10
 	minute      = time.Minute
 	day         = 24 * time.Hour
@@ -70,6 +75,9 @@ func notFound(w http.ResponseWriter) { writeErr(w, http.StatusNotFound, "not_fou
 // decode reads a JSON object of at most max bytes into v. It answers the error itself.
 const minBodyRate = 32 << 10 // bytes per second a note upload must keep up
 
+// smallBody is how long a small request may take to arrive; a var so tests can shorten it.
+var smallBody = 5 * time.Second
+
 // minBodyGrace is the head start before the rate applies; a var so tests can shorten it.
 var minBodyGrace = 3 * time.Second
 
@@ -91,6 +99,32 @@ func (p *pacedBody) Read(b []byte) (int, error) {
 	k, err := p.ReadCloser.Read(b)
 	p.n += int64(k)
 	return k, err
+}
+
+// jsonOnly answers itself unless the request is JSON and not from another site. It runs before any rate limit is
+// charged, so a page that makes its visitors post here cannot use up their allowance either.
+func jsonOnly(w http.ResponseWriter, r *http.Request) bool {
+	// a cross-site page can post text/plain without a preflight; JSON from another origin needs one, and we answer none
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeErr(w, http.StatusUnsupportedMediaType, "json_only", nil)
+		return false
+	}
+	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		writeErr(w, http.StatusForbidden, "cross_site", nil)
+		return false
+	}
+	return true
+}
+
+// small serves the API calls with a body of a few hundred bytes: JSON only, and the whole request must arrive within
+// smallBody. Set first, so an early answer (bad id, rate limit) does not leave the unread body under the 20 s timeout.
+func (a *App) small(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(smallBody))
+		if jsonOnly(w, r) {
+			h(w, r)
+		}
+	}
 }
 
 func decode(w http.ResponseWriter, r *http.Request, max int64, v any) bool {
@@ -127,6 +161,9 @@ type createReq struct {
 }
 
 func (a *App) create(w http.ResponseWriter, r *http.Request) {
+	if !jsonOnly(w, r) {
+		return
+	}
 	if a.limited(w, r, rule{"create-m", 10, minute}, rule{"create-d", 100, day}) {
 		return
 	}
@@ -152,22 +189,21 @@ func (a *App) create(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid_ct", nil)
 		return
 	}
-	// counts stored bytes per client, so a handful of addresses cannot fill the storage cap in a day
-	bytesRule := rule{"create-bytes", dailyBytes, day}
-	if a.limitedN(w, r, len(ct), bytesRule) {
+	// counts stored bytes per client by day and by note lifetime, so a few addresses cannot fill the storage cap
+	bytesRules := []rule{{"create-bytes", dailyBytes, day}, {"create-bytes-m", monthBytes, month}}
+	charged, ok := a.limitedAll(w, r, len(ct), bytesRules...)
+	if !ok {
 		return
 	}
 	// a client that hangs up mid-write must not cancel it: the row may land while the budget is refunded
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), opTimeout)
 	defer cancel()
-	charged := a.Limits.now()
 	c, err := a.Store.Create(ctx, store.CreateInput{
 		CT: ct, IV: req.IV, Read: req.Read, Salt: req.Salt, Auth: req.Auth, KDF: req.KDF,
 		Views: req.Views, ExpiresIn: req.ExpiresIn, Receipt: req.Receipt,
 	})
 	if err != nil {
-		named, _ := a.ruleKeys(r, bytesRule)
-		a.Limits.Refund(named, len(ct), charged)
+		a.refund(r, len(ct), charged, bytesRules...)
 	}
 	var inv store.Invalid
 	switch {

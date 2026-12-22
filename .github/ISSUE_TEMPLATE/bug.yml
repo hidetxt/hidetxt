@@ -1,0 +1,47 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Don't paste a real note link, passphrase or status link: the link opens the note. Security problems go to the Security tab, not here."
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - hidetxt.com
+        - My own server
+        - The installer
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The /health page of the server shows it.
+  - type: input
+    id: system
+    attributes:
+      label: Browser, or Linux distribution for a server problem
+  - type: textarea
+    id: log
+    attributes:
+      label: Installer output or log
+      description: "For your own server: journalctl -u hidetxt -n 50. Remove your domain and IP address if you don't want them public."
+      render: text

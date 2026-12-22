@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/hidetxt/hidetxt/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Self-hosting guide
+    url: https://hidetxt.com/docs/self-hosting/
+    about: Install, update, domains and running behind a proxy.

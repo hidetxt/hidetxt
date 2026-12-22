@@ -23,6 +23,7 @@ import (
 
 	"github.com/hidetxt/hidetxt/internal/store"
 	"github.com/hidetxt/hidetxt/internal/web"
+	"golang.org/x/crypto/acme"
 	"golang.org/x/crypto/acme/autocert"
 )
 
@@ -42,13 +43,18 @@ func main() {
 		fmt.Println(version)
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "dns" {
+		dnsCmd(os.Args[2:])
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "stats" {
 		stats(os.Args[2:])
 		return
 	}
 	fs := flag.NewFlagSet("hidetxt", flag.ExitOnError)
 	listen := fs.String("listen", env("listen", "127.0.0.1:8080"), "address to listen on (ignored with --domain)")
-	domain := fs.String("domain", env("domain", ""), "serve HTTPS for this name on ports 443 and 80 with a Let's Encrypt certificate")
+	domain := fs.String("domain", env("domain", ""), "serve HTTPS for this name, or for this public IP address, on ports 443 and 80 with a Let's Encrypt certificate")
+	caURL := fs.String("acme-directory", env("acme-directory", acme.LetsEncryptURL), "ACME directory that issues the certificate")
 	data := fs.String("data", env("data", "/var/lib/hidetxt"), "data directory")
 	trusted := fs.String("trusted-proxies", env("trusted-proxies", ""), "comma-separated CIDRs whose client-IP header is believed")
 	ipHeader := fs.String("client-ip-header", env("client-ip-header", "X-Real-IP"), "header carrying the client address from a trusted proxy")
@@ -81,8 +87,23 @@ func main() {
 	if !ok {
 		logger.Fatalf("frame-ancestors: want an origin such as https://example.com, or self, got %q", *frame)
 	}
-	if *domain != "" && !hostName(*domain) {
-		logger.Fatalf("domain: want a host name such as notes.example.com, got %q", *domain)
+	ip, isIP := netip.ParseAddr(*domain)
+	if isIP == nil && ip.Zone() != "" {
+		logger.Fatalf("domain: %s has a zone; give a plain address", *domain)
+	}
+	if isIP == nil {
+		ip = ip.Unmap()
+		// Let's Encrypt refuses private and local addresses; another CA (a test one) may not
+		if *caURL == acme.LetsEncryptURL && !publicAddr(ip) {
+			logger.Fatalf("domain: %s is not a public address; give the address the internet reaches this server at, or a domain name", ip)
+		}
+	} else if *domain != "" && !hostName(*domain) {
+		logger.Fatalf("domain: want a host name such as notes.example.com, or a public IP address, got %q", *domain)
+	}
+	// the host part of this server's URLs: an IPv6 address goes in brackets
+	urlHost := *domain
+	if isIP == nil {
+		urlHost = hostPort(ip)
 	}
 	s, err := store.Open(*data, *capMB<<20)
 	if err != nil {
@@ -140,8 +161,14 @@ func main() {
 		return
 	}
 
+	if isIP == nil {
+		serveIP(ctx, app, ip, urlHost, filepath.Join(*data, "certs"), *caURL, logger)
+		return
+	}
+
 	// certificates live next to the database, so one directory holds all state
 	m := &autocert.Manager{
+		Client:     &acme.Client{DirectoryURL: *caURL, RetryBackoff: acmeBackoff},
 		Prompt:     autocert.AcceptTOS,
 		HostPolicy: autocert.HostWhitelist(*domain),
 		Cache:      autocert.DirCache(filepath.Join(*data, "certs")),
@@ -215,7 +242,6 @@ func shutdown(ctx context.Context, servers ...*http.Server) <-chan struct{} {
 	return done
 }
 
-// hostName accepts a DNS name with a dot, not a URL or an IP address: the certificate is issued for exactly this.
 // frameAncestors accepts "", "self" (also written 'self' as in CSP) or one http(s) origin: the value is both a CSP
 // source and the postMessage target, so anything else would break the frame without an error.
 func frameAncestors(v string) (string, bool) {
@@ -231,6 +257,7 @@ func frameAncestors(v string) (string, bool) {
 	return u.Scheme + "://" + u.Host, true
 }
 
+// hostName accepts a DNS name with a dot, not a URL or an IP address: the certificate is issued for exactly this.
 func hostName(d string) bool {
 	if len(d) > 253 || !strings.Contains(d, ".") || net.ParseIP(d) != nil {
 		return false
@@ -246,6 +273,44 @@ func hostName(d string) bool {
 		}
 	}
 	return true
+}
+
+// publicAddr is an address the internet can reach, the only kind a public CA certifies.
+func publicAddr(a netip.Addr) bool {
+	if !a.IsGlobalUnicast() || a.IsPrivate() || a.IsLoopback() || a.IsLinkLocalUnicast() {
+		return false
+	}
+	for _, p := range nonPublic {
+		if p.Contains(a) {
+			return false
+		}
+	}
+	return true
+}
+
+// carrier NAT, documentation, benchmarking and reserved ranges that IsGlobalUnicast lets through
+var nonPublic = []netip.Prefix{netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10"), netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"), netip.MustParsePrefix("198.18.0.0/15"), netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"), netip.MustParsePrefix("240.0.0.0/4"), netip.MustParsePrefix("2001:db8::/32")}
+
+// serveIP is the --domain path for an IP address: the same two servers, with the IP certificate.
+func serveIP(ctx context.Context, app *web.App, ip netip.Addr, urlHost, certs, caURL string, logger *log.Logger) {
+	c := &ipCert{ip: ip, dir: certs, caURL: caURL, logger: logger}
+	go c.Run(ctx)
+	srv := app.Server(":443")
+	srv.TLSConfig = &tls.Config{GetCertificate: c.GetCertificate, MinVersion: tls.VersionTLS12, NextProtos: []string{"h2", "http/1.1"}}
+	plain := web.HTTPServer(":80", c.HTTPHandler(web.HTTPSRedirect(urlHost)))
+	done := shutdown(ctx, srv, plain)
+	go func() {
+		if err := plain.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Fatal(err)
+		}
+	}()
+	logger.Printf("hidetxt %s serving https://%s", version, urlHost)
+	if err := srv.ListenAndServeTLS("", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Fatal(err)
+	}
+	<-done
 }
 
 // stats prints daily totals: notes created, and how the expired ones ended.

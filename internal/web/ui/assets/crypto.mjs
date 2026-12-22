@@ -12,6 +12,10 @@ const subtle = globalThis.crypto.subtle;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 export const KDF_ITERATIONS = 600000;
+// the server's own bounds: a changed server must not talk the reader into a weaker or endless stretch
+export const KDF_MIN = 600000;
+export const KDF_MAX = 10000000;
+export const kdfInRange = (n) => Number.isInteger(n) && n >= KDF_MIN && n <= KDF_MAX;
 const AAD = enc.encode("hidetxt:v1");
 
 export function b64u(bytes) {

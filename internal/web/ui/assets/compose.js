@@ -354,11 +354,12 @@ form.addEventListener("submit", async (e) => {
     }).catch(() => null);
     if (!res) return fail("Could not reach the server. Check your connection and try again.");
     if (!res.ok) {
-      const daily = res.data.error === "rate_limited_daily";
+      const limit = {
+        rate_limited_daily: "You have reached today’s limit for this connection. Please try again tomorrow.",
+        rate_limited_monthly: "You have reached this month’s storage limit for this connection. Please try again later.",
+      };
       const byStatus = {
-        429: daily
-          ? "You have reached today’s limit for this connection. Please try again tomorrow."
-          : "Too many notes in a short time. Please wait a minute.",
+        429: limit[res.data.error] || "Too many notes in a short time. Please wait a minute.",
         413: "This note is too large. Please shorten it.",
         507: "The service is at capacity right now. Please try again later.",
       };

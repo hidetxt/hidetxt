@@ -31,10 +31,10 @@ func New(s *store.Store, logger *log.Logger) *App {
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/notes", a.create)
-	mux.HandleFunc("POST /api/v1/notes/{id}/meta", a.meta)
-	mux.HandleFunc("POST /api/v1/notes/{id}/open", a.open)
-	mux.HandleFunc("POST /api/v1/notes/{id}/status", a.status)
-	mux.HandleFunc("POST /api/v1/notes/{id}/destroy", a.destroy)
+	mux.HandleFunc("POST /api/v1/notes/{id}/meta", a.small(a.meta))
+	mux.HandleFunc("POST /api/v1/notes/{id}/open", a.small(a.open))
+	mux.HandleFunc("POST /api/v1/notes/{id}/status", a.small(a.status))
+	mux.HandleFunc("POST /api/v1/notes/{id}/destroy", a.small(a.destroy))
 	mux.HandleFunc("GET /health", a.health)
 	if a.Pages != nil {
 		pages := a.Pages

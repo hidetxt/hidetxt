@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -45,6 +46,12 @@ func enc(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 
 func rnd(n int) []byte { b := make([]byte, n); rand.Read(b); return b }
 
+func (e *env) req(from string) *http.Request {
+	r := httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = net.JoinHostPort(from, "4000")
+	return r
+}
+
 func (e *env) do(method, path string, body any, from string) *httptest.ResponseRecorder {
 	var r io.Reader
 	switch v := body.(type) {
@@ -56,6 +63,9 @@ func (e *env) do(method, path string, body any, from string) *httptest.ResponseR
 		r = bytes.NewReader(j)
 	}
 	req := httptest.NewRequest(method, path, r)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	if from == "" {
 		from = "198.51.100.7"
 	}
@@ -411,6 +421,7 @@ func TestHungUpCreateStillCounts(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	req := httptest.NewRequest("POST", "/api/v1/notes", bytes.NewReader(body)).WithContext(ctx)
+	req.Header.Set("Content-Type", "application/json")
 	req.RemoteAddr = "203.0.113.20:4000"
 	w := httptest.NewRecorder()
 	e.h.ServeHTTP(w, req)
@@ -459,5 +470,141 @@ func TestRefundStaysInItsWindow(t *testing.T) {
 	l.Refund(keys, 50, clock)
 	if l.buckets["k"].count != 0 {
 		t.Fatalf("refund in its own window: %d", l.buckets["k"].count)
+	}
+}
+
+// Another site can make its visitors post text/plain or a form without a preflight; only JSON is taken, and never cross-site.
+func TestJSONOnly(t *testing.T) {
+	e := newEnv(t)
+	body := `{"ct":"` + enc(rnd(100)) + `","iv":"` + enc(rnd(12)) + `","read":"` + enc(rnd(32)) + `","views":1,"expiresIn":3600}`
+	for _, c := range []struct {
+		ctype, site string
+		want        int
+	}{
+		{"text/plain", "", 415},
+		{"application/x-www-form-urlencoded", "cross-site", 415},
+		{"", "", 415},
+		{"application/json", "cross-site", 403},
+		{"application/json; charset=utf-8", "same-origin", 201},
+		{"application/json", "", 201},
+	} {
+		req := httptest.NewRequest("POST", "/api/v1/notes", strings.NewReader(body))
+		if c.ctype != "" {
+			req.Header.Set("Content-Type", c.ctype)
+		}
+		if c.site != "" {
+			req.Header.Set("Sec-Fetch-Site", c.site)
+		}
+		req.RemoteAddr = "203.0.113.30:4000"
+		w := httptest.NewRecorder()
+		e.h.ServeHTTP(w, req)
+		if w.Code != c.want {
+			t.Errorf("%q %q: %d %s, want %d", c.ctype, c.site, w.Code, w.Body, c.want)
+		}
+	}
+	if n := e.app.Store.Live(); n != 200 {
+		t.Fatalf("stored %d bytes, want the two accepted notes only", n)
+	}
+}
+
+// Notes live up to 30 days, so a client also has a budget for that span, not only for one day.
+func TestMonthBytesPerClient(t *testing.T) {
+	e := newEnv(t)
+	clock := time.Now()
+	e.app.Limits.now = func() time.Time { return clock }
+	post := func() int {
+		clock = clock.Add(61 * time.Second)
+		body := map[string]any{"ct": enc(rnd(300_000)), "iv": enc(rnd(12)), "read": enc(rnd(32)), "views": 1, "expiresIn": 3600}
+		return e.do("POST", "/api/v1/notes", body, "203.0.113.40").Code
+	}
+	n := 0
+	dayKeys, _ := e.app.ruleKeys(e.req("203.0.113.40"), rule{"create-bytes", dailyBytes, day})
+	for d := 0; d < 5; d++ {
+		today := 0
+		for i := 0; i < 20 && post() == 201; i++ {
+			n++
+			today++
+		}
+		// a refusal by the month rule leaves the day rule uncharged
+		if b := e.app.Limits.buckets[dayKeys[0]]; today > 0 && b.count != today*300_000 {
+			t.Fatalf("day %d: day budget %d after %d notes", d, b.count, today)
+		}
+		clock = clock.Add(day)
+	}
+	if n != monthBytes/300_000 {
+		t.Fatalf("stored %d notes of 300 KB in 5 days, want %d", n, monthBytes/300_000)
+	}
+	// the refusal says month, and Retry-After waits for the month window, not for the day one
+	clock = clock.Add(61 * time.Second)
+	body := map[string]any{"ct": enc(rnd(300_000)), "iv": enc(rnd(12)), "read": enc(rnd(32)), "views": 1, "expiresIn": 3600}
+	w := e.do("POST", "/api/v1/notes", body, "203.0.113.40")
+	if !strings.Contains(w.Body.String(), "rate_limited_monthly") {
+		t.Fatalf("month refusal: %d %s", w.Code, w.Body)
+	}
+	if ra, _ := strconv.Atoi(w.Header().Get("Retry-After")); ra < int(day.Seconds()) {
+		t.Fatalf("Retry-After %d s, want the month window", ra)
+	}
+	clock = clock.Add(month)
+	if c := post(); c != 201 {
+		t.Fatalf("after 30 days %d", c)
+	}
+}
+
+// A small request that stalls is cut after smallBody, not after the server-wide read timeout.
+func TestStalledSmallRequestIsCut(t *testing.T) {
+	defer func(d time.Duration) { smallBody = d }(smallBody)
+	smallBody = 300 * time.Millisecond
+	e := newEnv(t)
+	srv := e.app.Server("127.0.0.1:0")
+	ln, _ := net.Listen("tcp", "127.0.0.1:0")
+	go srv.Serve(ln)
+	defer srv.Close()
+	c, _ := net.Dial("tcp", ln.Addr().String())
+	defer c.Close()
+	fmt.Fprintf(c, "POST /api/v1/notes/AAAAAAAAAAAAAAAAAAAAAA/meta HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 200\r\n\r\n{\"read\":\"")
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	start := time.Now()
+	io.ReadAll(c)
+	if time.Since(start) > 2*time.Second {
+		t.Fatalf("small request held %v", time.Since(start))
+	}
+}
+
+// Posts the API refuses for their type or origin do not use up the client's create allowance.
+func TestRefusedPostsCostNothing(t *testing.T) {
+	e := newEnv(t)
+	for i := 0; i < 15; i++ {
+		req := httptest.NewRequest("POST", "/api/v1/notes", strings.NewReader("x"))
+		req.Header.Set("Content-Type", "text/plain")
+		req.RemoteAddr = "203.0.113.50:4000"
+		w := httptest.NewRecorder()
+		e.h.ServeHTTP(w, req)
+		if w.Code != 415 {
+			t.Fatalf("text/plain: %d", w.Code)
+		}
+	}
+	body := map[string]any{"ct": enc(rnd(100)), "iv": enc(rnd(12)), "read": enc(rnd(32)), "views": 1, "expiresIn": 3600}
+	if c := e.do("POST", "/api/v1/notes", body, "203.0.113.50").Code; c != 201 {
+		t.Fatalf("create after refused posts: %d", c)
+	}
+}
+
+// The small-call deadline holds even when the handler answers before reading the body (here: a malformed id).
+func TestStalledSmallRequestWithBadIDIsCut(t *testing.T) {
+	defer func(d time.Duration) { smallBody = d }(smallBody)
+	smallBody = 300 * time.Millisecond
+	e := newEnv(t)
+	srv := e.app.Server("127.0.0.1:0")
+	ln, _ := net.Listen("tcp", "127.0.0.1:0")
+	go srv.Serve(ln)
+	defer srv.Close()
+	c, _ := net.Dial("tcp", ln.Addr().String())
+	defer c.Close()
+	fmt.Fprintf(c, "POST /api/v1/notes/bad/meta HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 200\r\n\r\n{")
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	start := time.Now()
+	io.ReadAll(c)
+	if time.Since(start) > 2*time.Second {
+		t.Fatalf("connection held %v", time.Since(start))
 	}
 }
