@@ -207,6 +207,26 @@ function setEye(on) {
 }
 eye.addEventListener("click", () => setEye(pass.type === "password"));
 
+// no look-alikes (0 O o, 1 l I) so it survives being read out by phone; 16 of 55 symbols is about 92 bits
+const PASS_ABC = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+function genPassphrase(len = 16) {
+  const out = [];
+  const buf = new Uint8Array(1);
+  // rejection sampling keeps every symbol equally likely
+  const limit = 256 - (256 % PASS_ABC.length);
+  while (out.length < len) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < limit) out.push(PASS_ABC[buf[0] % PASS_ABC.length]);
+  }
+  return out.join("");
+}
+$("gen").addEventListener("click", () => {
+  pass.value = genPassphrase();
+  // shown so the sender can pass it on
+  setEye(true);
+  pass.focus();
+});
+
 const receipt = $("receipt");
 const receiptOn = () => receipt.getAttribute("aria-checked") === "true";
 receipt.addEventListener("click", () => receipt.setAttribute("aria-checked", String(!receiptOn())));

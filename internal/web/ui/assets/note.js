@@ -137,6 +137,14 @@ async function reveal() {
 $("reveal").addEventListener("click", reveal);
 $("pass").addEventListener("keydown", (e) => e.key === "Enter" && reveal());
 $("retry").addEventListener("click", load);
+$("hide").addEventListener("click", (e) => {
+  const btn = e.currentTarget;
+  const hide = btn.getAttribute("aria-pressed") !== "true";
+  btn.setAttribute("aria-pressed", String(hide));
+  btn.querySelector("span").textContent = hide ? "Show text" : "Hide text";
+  $("secret-box").classList.toggle("is-hidden", hide);
+  show($("hidden-msg"), hide);
+});
 $("copy").addEventListener("click", (e) => copyButton(e.currentTarget, plain.t, $("secret")));
 $("download").addEventListener("click", () => {
   const a = Object.assign(document.createElement("a"), {

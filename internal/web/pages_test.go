@@ -79,7 +79,7 @@ func TestPages(t *testing.T) {
 func TestSiteChrome(t *testing.T) {
 	for _, full := range []bool{true, false} {
 		e := newEnv(t)
-		pages, err := Pages(Site{Name: "HideTXT", Home: "/", Version: "test", Parent: "self", SiteChrome: full})
+		pages, err := Pages(Site{Name: "HideTXT", Home: "/", Version: "test+abc1234", Parent: "self", SiteChrome: full})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -88,7 +88,8 @@ func TestSiteChrome(t *testing.T) {
 		for _, path := range []string{"/new", "/n/AAAAAAAAAAAAAAAAAAAAAA", "/s/AAAAAAAAAAAAAAAAAAAAAA"} {
 			body := e.do("GET", path, nil, "").Body.String()
 			site := strings.Contains(body, `class="ftr__grid"`) && strings.Contains(body, `href="/privnote-alternative/"`) &&
-				strings.Contains(body, "menu-btn") && strings.Contains(body, fmt.Sprintf("© %d HideTXT", time.Now().Year()))
+				strings.Contains(body, "menu-btn") && strings.Contains(body, fmt.Sprintf("© %d HideTXT", time.Now().Year())) &&
+				strings.Contains(body, `class="ftr__ver" href="https://github.com/hidetxt/hidetxt/releases">vtest</a>`)
 			if site != full || strings.Contains(body, "{{") || strings.Contains(body, "ftr--app") == full {
 				t.Errorf("site chrome %v, %s: wrong header or footer", full, path)
 			}

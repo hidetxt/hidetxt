@@ -71,7 +71,7 @@
   position: relative;
 }
 .passrow input {
-  padding-right: 46px;
+  padding-right: 80px;
 }
 .eyebtn {
   position: absolute;
@@ -92,6 +92,28 @@
   height: 18px;
 }
 .eyebtn:hover {
+  background: var(--tint);
+  color: var(--color-graphite);
+}
+.genbtn {
+  position: absolute;
+  right: 42px;
+  bottom: 6px;
+  width: 34px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-soft-charcoal);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.genbtn svg {
+  width: 18px;
+  height: 18px;
+}
+.genbtn:hover {
   background: var(--tint);
   color: var(--color-graphite);
 }
@@ -646,12 +668,6 @@
   flex: 1 1 0%;
   min-width: 0px;
 }
-.cform .reveal-field > label {
-  grid-column: 1;
-}
-.cform .reveal-field > .passrow {
-  grid-column: 2;
-}
 .cform .sw:hover {
   background: none;
 }
@@ -698,7 +714,7 @@
 .cform .sw__txt {
   gap: 6px;
 }
-.cform .fxsplit__side .field label > span svg, .cform .fxsplit__side .sw__txt svg, .cform .fxsplit__side .eyebtn svg {
+.cform .fxsplit__side .field label > span svg, .cform .fxsplit__side .sw__txt svg, .cform .fxsplit__side .eyebtn svg, .cform .fxsplit__side .genbtn svg {
   color: var(--color-soft-charcoal);
 }
 .cform .fxsplit__side .opt-hint::after {
@@ -764,11 +780,10 @@
   white-space: nowrap;
   width: 140px;
 }
+/* the name sits above the field, so a generated passphrase shows in full at every width */
 .cform .reveal-field {
   display: grid;
-  align-items: center;
-  column-gap: 12px;
-  grid-template-columns: 140px 1fr;
+  row-gap: 6px;
 }
 .cform .fxsplit__side .field > .custom.pop {
   position: absolute;
@@ -1074,9 +1089,6 @@
   .cform .fxsplit__side .field > label > span {
     width: 112px;
   }
-  .cform .reveal-field {
-    grid-template-columns: 112px 1fr;
-  }
 }
 /* phones: the popover is as wide as the row, the number field gets room next to the unit */
 @media (max-width: 520px) {
@@ -1114,13 +1126,6 @@
   }
   .cform .fxsplit__side .field > label > span {
     width: auto;
-  }
-  .cform .reveal-field {
-    grid-template-columns: 1fr;
-    row-gap: 6px;
-  }
-  .cform .reveal-field > .passrow {
-    grid-column: 1;
   }
 }
 /* a narrow settings column (861-900 px) still leaves the popover room for its buttons */
@@ -1278,4 +1283,48 @@
     flex-basis: 100%;
     padding-top: 8px;
   }
+}
+/* the copy-now reminder under the secret link */
+.linkwarn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-graphite);
+}
+.linkwarn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+/* hiding keeps the box, so the page does not jump while someone looks over the reader's shoulder */
+.secret {
+  position: relative;
+}
+.secret.is-hidden pre {
+  visibility: hidden;
+}
+.secret__hidden {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 18px 20px;
+  color: var(--color-soft-charcoal);
+  font-size: 14px;
+  text-align: center;
+}
+.secret__hidden[hidden] {
+  display: none;
+}
+.hidebtn svg + svg,
+.hidebtn[aria-pressed="true"] svg:first-child {
+  display: none;
+}
+.hidebtn[aria-pressed="true"] svg + svg {
+  display: block;
 }

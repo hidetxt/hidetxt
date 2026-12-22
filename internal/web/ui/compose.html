@@ -43,7 +43,7 @@
       </div>
       <div class="field reveal-field">
         <label for="pass"><span data-tip-name>{{icon "key"}}Passphrase</span></label>
-        <div class="passrow"><input id="pass" type="password" maxlength="256" placeholder="Optional" autocomplete="new-password" aria-describedby="hint-pass" data-pass><button class="eyebtn" type="button" aria-label="Show passphrase" aria-pressed="false" data-eye>{{icon "eye"}}{{icon "eyeoff"}}</button></div>
+        <div class="passrow"><input id="pass" type="password" maxlength="256" placeholder="Optional" autocomplete="new-password" aria-describedby="hint-pass" data-pass><button class="genbtn" type="button" aria-label="Generate a passphrase" title="Generate a passphrase" data-gen>{{icon "dice"}}</button><button class="eyebtn" type="button" aria-label="Show passphrase" aria-pressed="false" data-eye>{{icon "eye"}}{{icon "eyeoff"}}</button></div>
         <p class="opt-hint" id="hint-pass" role="tooltip">The reader needs it too. Send it another way, for example by phone.</p>
       </div>
       <div class="receipt sw-field">
@@ -60,6 +60,7 @@
   <ul class="sumchips" aria-label="Note settings" data-chips></ul>
   <p class="sendlabel">{{icon "send"}}Secret link</p>
   <div class="linkfield"><div class="ticket__link mono" aria-label="Secret link" data-link></div><button class="btn btn--blue btn--sm linkfield__copy" type="button" data-copy="link">{{icon "copy"}}<span>Copy</span></button></div>
+  <p class="linkwarn">{{icon "info"}}<span>Copy the link now: this page can't show it again.</span></p>
   <div class="ticket__acts">
     <button class="btn btn--outline" type="button" data-share>{{icon "share"}}<span>Share</span></button>
     <button class="btn btn--outline" type="button" aria-expanded="false" data-qr-toggle>{{icon "qr"}}<span>QR code</span></button>
