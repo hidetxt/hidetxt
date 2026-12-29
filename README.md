@@ -27,7 +27,7 @@ With your own domain, put it after `--domain`:
 curl -fsSL https://hidetxt.com/install.sh | sudo sh -s -- --domain notes.example.com
 ```
 
-The installer ends with the address to open, or with what went wrong and how to fix it. Details, updates and running behind your own proxy: [Install](#install).
+The installer ends with the address to open, or with what went wrong and how to fix it. Details, updates and running behind your own proxy: [Install](#install). Prefer to look before you run it? [Download, check, then run](#check-a-release-yourself).
 
 ## Why HideTXT
 
@@ -102,6 +102,30 @@ To update, run the same command again; `--version v0.15.6` installs a given rele
 
 To remove HideTXT, run it with `--uninstall`: the service and binary go, the notes and settings stay. Add `--purge` to delete the notes, the settings and the `hidetxt` user as well.
 
+### Check a release yourself
+
+The one-line install checks the binary for you. To check the installer too, download it, check it, then run it:
+
+```sh
+curl -fsSL --remote-name-all https://github.com/hidetxt/hidetxt/releases/latest/download/{install.sh,RELEASE,RELEASE.sig}
+echo 'hidetxt-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINYFkk8tO2wGBJau8NBXj/GOKFn5XMgjv6ThR9b6E7QQ' > signers
+ssh-keygen -Y verify -f signers -I hidetxt-release -n hidetxt-release -s RELEASE.sig < RELEASE
+grep install.sh RELEASE | sha256sum -c -
+```
+
+The third command must print `Good "hidetxt-release" signature` with this key fingerprint, the last one `install.sh: OK`:
+
+```
+SHA256:3YDo4xc14/gDrB2ydxK5n1tqd1I1th1oUYClyglfxKA
+```
+
+The same fingerprint is on [hidetxt.com](https://hidetxt.com/self-hosted/hide-txt-docker/#verify). If a check fails or the two fingerprints differ, don't install. If everything matches, read the script and run it:
+
+```sh
+less install.sh
+sudo sh install.sh --domain notes.example.com
+```
+
 ## Settings
 
 Every flag can also be set as an environment variable `HIDETXT_<NAME>` in `/etc/hidetxt/hidetxt.env`, followed by `systemctl restart hidetxt`.
@@ -132,7 +156,7 @@ Caddy: `reverse_proxy 127.0.0.1:8080 { header_up X-Real-IP {remote_host} }`. ngi
 
 ## Docker
 
-The image holds the binary and CA certificates only. It listens on 8080 inside the container and keeps its data in `/data`:
+We don't publish a ready-made image: you build it yourself from the `Dockerfile` in this repository. The image holds the binary and CA certificates only. It listens on 8080 inside the container and keeps its data in `/data`:
 
 ```sh
 docker build -t hidetxt .

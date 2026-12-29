@@ -224,7 +224,27 @@ $("gen").addEventListener("click", () => {
   pass.value = genPassphrase();
   // shown so the sender can pass it on
   setEye(true);
+  passChanged(true);
   pass.focus();
+});
+
+const passCopy = $("pass-copy");
+const passNote = $("pass-note");
+// Copy needs something to copy; the reminder comes with a generated passphrase and goes when the field is emptied
+function passChanged(generated = false) {
+  show(passCopy, pass.value !== "");
+  if (generated) passNote.textContent = "The reader needs it too. Send it another way, for example by phone.";
+  else if (pass.value === "") passNote.textContent = "";
+}
+pass.addEventListener("input", () => passChanged());
+passCopy.addEventListener("click", async () => {
+  const ok = await copyText(pass.value);
+  // a failed copy leaves the text selected, ready for a manual copy
+  if (!ok) {
+    setEye(true);
+    pass.select();
+  }
+  flashIcon(passCopy, ok);
 });
 
 const receipt = $("receipt");
@@ -429,6 +449,7 @@ function clearForm() {
   for (const k of ["views", "expiry"]) resetChoice(k);
   for (const b of all("[data-custom]")) show(b, false);
   setEye(false);
+  passChanged();
   receipt.setAttribute("aria-checked", "false");
   fileName = "";
   show(fileEl, false);
@@ -459,6 +480,21 @@ function flash(btn, ok, okLabel = "Copied") {
   clearTimeout(btn.timer);
   btn.timer = setTimeout(() => {
     span.textContent = btn.dataset.label;
+    icon.innerHTML = btn.iconPaths;
+  }, 1500);
+}
+
+// the same for a button that is only an icon: its name says the result
+function flashIcon(btn, ok) {
+  const icon = btn.querySelector("svg");
+  btn.dataset.label ??= btn.getAttribute("aria-label");
+  btn.iconPaths ??= icon.innerHTML;
+  btn.setAttribute("aria-label", ok ? "Copied" : "Copy failed");
+  icon.innerHTML = ok ? checkSvg.innerHTML : btn.iconPaths;
+  if (ok) ding();
+  clearTimeout(btn.timer);
+  btn.timer = setTimeout(() => {
+    btn.setAttribute("aria-label", btn.dataset.label);
     icon.innerHTML = btn.iconPaths;
   }, 1500);
 }

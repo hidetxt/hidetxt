@@ -2985,7 +2985,7 @@ label.field > span {
   position: relative;
 }
 .passrow input {
-  padding-right: 80px;
+  padding-right: 116px;
 }
 .eyebtn {
   position: absolute;
@@ -3009,6 +3009,7 @@ label.field > span {
   background: var(--tint);
   color: var(--color-graphite);
 }
+.copybtn,
 .genbtn {
   position: absolute;
   right: 42px;
@@ -3023,13 +3024,30 @@ label.field > span {
   place-items: center;
   cursor: pointer;
 }
+.copybtn svg,
 .genbtn svg {
   width: 18px;
   height: 18px;
 }
+.copybtn:hover,
 .genbtn:hover {
   background: var(--tint);
   color: var(--color-graphite);
+}
+.copybtn {
+  right: 78px;
+}
+.copybtn[hidden] {
+  display: none;
+}
+.passnote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-graphite);
+}
+.passnote:empty {
+  display: none;
 }
 .reveal-field {
   margin-top: 12px;
@@ -3628,7 +3646,7 @@ label.field > span {
 .cform .sw__txt {
   gap: 6px;
 }
-.cform .fxsplit__side .field label > span svg, .cform .fxsplit__side .sw__txt svg, .cform .fxsplit__side .eyebtn svg, .cform .fxsplit__side .genbtn svg {
+.cform .fxsplit__side .field label > span svg, .cform .fxsplit__side .sw__txt svg, .cform .fxsplit__side .eyebtn svg, .cform .fxsplit__side .genbtn svg, .cform .fxsplit__side .copybtn svg {
   color: var(--color-soft-charcoal);
 }
 .cform .fxsplit__side .opt-hint::after {
@@ -4031,6 +4049,34 @@ label.field > span {
     margin-left: 0;
   }
 }
+/* fingers: 44 px buttons in the row of the name, so the passphrase keeps the whole field */
+@media (max-width: 560px), (pointer: coarse) {
+  .cform .fxsplit__side .reveal-field > label {
+    min-height: 44px;
+    align-items: center;
+  }
+  .cform .reveal-field {
+    row-gap: 0;
+  }
+  .cform .passrow input {
+    padding-right: 12px;
+  }
+  .cform .passrow button {
+    bottom: 100%;
+    right: 0;
+    width: 44px;
+    height: 44px;
+  }
+  .cform .passrow .genbtn {
+    right: 44px;
+  }
+  .cform .passrow .copybtn {
+    right: 88px;
+  }
+  .cform .passnote {
+    margin-top: 6px;
+  }
+}
 /* 320 px: the name goes above its control, so every value shows in full */
 @media (max-width: 360px) {
   .cform .fxsplit__side .field > label {
@@ -4040,6 +4086,9 @@ label.field > span {
   }
   .cform .fxsplit__side .field > label > span {
     width: auto;
+  }
+  .cform .fxsplit__side .reveal-field > label {
+    justify-content: center;
   }
 }
 /* a narrow settings column (861-900 px) still leaves the popover room for its buttons */

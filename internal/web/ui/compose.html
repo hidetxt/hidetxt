@@ -43,7 +43,8 @@
       </div>
       <div class="field reveal-field">
         <label for="pass"><span data-tip-name>{{icon "key"}}Passphrase</span></label>
-        <div class="passrow"><input id="pass" type="password" maxlength="256" placeholder="Optional" autocomplete="new-password" aria-describedby="hint-pass" data-pass><button class="genbtn" type="button" aria-label="Generate a passphrase" title="Generate a passphrase" data-gen>{{icon "dice"}}</button><button class="eyebtn" type="button" aria-label="Show passphrase" aria-pressed="false" data-eye>{{icon "eye"}}{{icon "eyeoff"}}</button></div>
+        <div class="passrow"><input id="pass" type="password" maxlength="256" placeholder="Optional" autocomplete="new-password" aria-describedby="hint-pass" data-pass><button class="copybtn" type="button" aria-label="Copy the passphrase" title="Copy the passphrase" data-pass-copy hidden>{{icon "copy"}}</button><button class="genbtn" type="button" aria-label="Generate a passphrase" title="Generate a passphrase" data-gen>{{icon "dice"}}</button><button class="eyebtn" type="button" aria-label="Show passphrase" aria-pressed="false" data-eye>{{icon "eye"}}{{icon "eyeoff"}}</button></div>
+        <p class="passnote" role="status" data-pass-note></p>
         <p class="opt-hint" id="hint-pass" role="tooltip">The reader needs it too. Send it another way, for example by phone.</p>
       </div>
       <div class="receipt sw-field">
